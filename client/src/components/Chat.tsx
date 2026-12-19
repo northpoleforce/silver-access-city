@@ -20,9 +20,7 @@ export function Chat({
   const [turns, set] = useState<Turn[]>([]);
   const [value, input] = useState('');
   const [pending, busy] = useState(false);
-  const controller = useRef<AbortController | null>(null);
   const log = useRef<HTMLDivElement>(null);
-  useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [turns, pending]);
@@ -57,9 +55,8 @@ export function Chat({
     }
     set([...next, { message: q }]);
     busy(true);
-    const c = (controller.current = new AbortController());
     try {
-      const answer = await api.chat(q, r, other?.requestId, weights, c.signal);
+      const answer = await api.chat(q, r, other, weights);
       set([...next, { message: q, answer }]);
     } catch (e) {
       set([...next, { message: q, error: msg(e) }]);
@@ -95,16 +92,19 @@ export function Chat({
                   {(answer.attachedComparison ||
                     answer.attachedEvaluation ||
                     answer.attachedGrid ||
+                    answer.routeTarget ||
                     answer.intent === 'checklist') && (
                     <button className="link" onClick={() => apply(answer)}>
                       打开
                       {answer.attachedComparison
                         ? '对比'
-                        : answer.attachedGrid
-                          ? '社区走访'
-                          : answer.intent === 'checklist'
-                            ? '现场清单'
-                            : '生活圈'}
+                        : answer.routeTarget
+                          ? '路线详情'
+                          : answer.attachedGrid
+                            ? '社区走访'
+                            : answer.intent === 'checklist'
+                              ? '现场清单'
+                              : '生活圈'}
                       <ChevronRight size={16} />
                     </button>
                   )}
@@ -155,7 +155,7 @@ export function Chat({
           <ArrowUp size={22} />
         </button>
       </form>
-      <small className="chatnote">规则助手根据本次评估回答 · 遇急症请拨当地急救电话</small>
+      <small className="chatnote">本机规则问答 · 急症请拨当地急救电话</small>
     </div>
   );
 }

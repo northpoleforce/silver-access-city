@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronRight, MapPin, Search, Building2, Calculator } from 'lucide-react';
 import { api, msg, type Meta } from '../api';
 import type { EvaluationResult, PlaceCandidate } from '../../../shared/src/types';
+import { locationWarning } from '../../../shared/src/safety';
 import { Notice, Waiting } from './Common';
 
 export function LocationPicker({
@@ -38,6 +39,12 @@ export function LocationPicker({
   useEffect(() => () => controller.current?.abort(), []);
   async function search() {
     stop();
+    const warning = locationWarning(query) ?? locationWarning(city);
+    if (warning) {
+      setError(warning);
+      input.current?.focus();
+      return;
+    }
     if (query.trim().length < 2) {
       setError('请至少输入两个字，例如“杭州翠苑一区”。');
       input.current?.focus();
@@ -76,7 +83,7 @@ export function LocationPicker({
         : `正在查找“${p.name}”周围的设施和路线，通常需要 5 到 12 秒。`,
     );
     try {
-      const r = await (typeof p === 'string' ? api.demo(p, c.signal) : api.live(p, c.signal));
+      const r = await (typeof p === 'string' ? api.demo(p) : api.live(p, c.signal));
       if (c.signal.aborted) return;
       if (other && r.location.lng === other.location.lng && r.location.lat === other.location.lat) {
         setError('这是同一个起点，请选择另一处地址。');
@@ -116,7 +123,10 @@ export function LocationPicker({
       )}
       {showExample ? (
         <>
-          <p className="muted">以下 10 个社区为固定演示样例，路线与天气仅供体验。</p>
+          <p className="muted">
+            以下 {meta.presets.filter((p) => p.queryAddress !== other?.queryAddress).length}{' '}
+            个社区为固定演示样例，路线与天气仅供体验。
+          </p>
           <div className="presets">
             {meta.presets
               .filter((p) => p.queryAddress !== other?.queryAddress)
@@ -175,7 +185,7 @@ export function LocationPicker({
               </button>
             </div>
             <p className="muted fine">
-              仅输入公共地点，查询词会发送到高德。请勿填写门牌号、电话或健康信息。
+              仅查公共地点，查询经新加坡服务器发送给高德。请勿填写门牌号、电话或健康信息。
             </p>
           </form>
           {places && (

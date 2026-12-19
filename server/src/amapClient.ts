@@ -30,14 +30,7 @@ function coordinates(value: unknown): GeoPoint | undefined {
   return { lng, lat };
 }
 export const position = (p: GeoPoint) => `${p.lng.toFixed(6)},${p.lat.toFixed(6)}`;
-export interface Anchor {
-  name: string;
-  formattedAddress: string;
-  city: string;
-  district: string;
-  adcode: string;
-  location: GeoPoint;
-}
+import type { Anchor } from '../../shared/src/assessment.js';
 export interface Candidate extends Anchor {
   kind: PlaceCandidate['kind'];
   address: string;

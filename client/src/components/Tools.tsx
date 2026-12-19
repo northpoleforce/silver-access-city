@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   ArrowRight,
   Calculator,
@@ -17,14 +17,9 @@ import { estimateTrip, type RouteInputs } from '../../../shared/src/barrierParse
 import { gridFor, sourceText } from '../../../shared/src/analysis';
 import { poiLabels, SENIOR_PERSONAS } from '../../../shared/src/scoring';
 import { timeLabel } from '../../../shared/src/reports';
-import type {
-  BenchmarkSummary,
-  EvaluationResult,
-  PoiCategory,
-  SeniorPersonaId,
-} from '../../../shared/src/types';
-import { api, download, msg } from '../api';
-import { CopyButton, Notice, placeName, Source, Waiting } from './Common';
+import type { EvaluationResult, PoiCategory, SeniorPersonaId } from '../../../shared/src/types';
+import { api, download } from '../api';
+import { CopyButton, Notice, placeName, Source } from './Common';
 
 export type Tool = 'calc' | 'grid' | 'benchmark' | 'evidence';
 export const toolTitles = {
@@ -272,7 +267,7 @@ export function Evidence({ r }: { r: EvaluationResult }) {
           15 分钟后失效。服务商可能按其政策处理访问记录。
         </p>
         <p>
-          助手按规则读取本次评估，消息不转交外部大模型。现场核查记录仅保留在页面或你选定的本机存储中。
+          网页助手在浏览器内按规则读取本次评估，提问内容不会上传。现场核查记录仅保留在页面或你选定的本机存储中。
         </p>
       </details>
     </div>
@@ -357,21 +352,8 @@ export function Grid({ r }: { r: EvaluationResult }) {
   );
 }
 export function Benchmark({ id }: { id: SeniorPersonaId }) {
-  const [b, set] = useState<BenchmarkSummary>(),
-    [error, fail] = useState(''),
-    [all, toggle] = useState(false);
-  useEffect(() => {
-    const c = new AbortController();
-    api
-      .benchmark(id, c.signal)
-      .then(set)
-      .catch((e) => {
-        if (!c.signal.aborted) fail(msg(e));
-      });
-    return () => c.abort();
-  }, [id]);
-  if (error) return <Notice>{error}</Notice>;
-  if (!b) return <Waiting text="计算样例对照…" />;
+  const b = api.benchmark(id);
+  const [all, toggle] = useState(false);
   return (
     <div className="modalbody benchmark">
       <h3>

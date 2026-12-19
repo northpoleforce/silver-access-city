@@ -13,7 +13,7 @@ import {
   evaluateLocation,
   runStraightVsRealBenchmark,
 } from '../server/src/spatialEngine.js';
-import { runCareAgent } from '../server/src/careAgent.js';
+import { runCareAgent } from '../shared/src/careAgent.js';
 
 describe('Barrier Parser & Walking Friction Operator', () => {
   it('accurately detects overpasses, underpasses, and major road crossings from Amap walking steps', () => {
@@ -100,7 +100,7 @@ describe('Five-Dimension Scoring & Dynamic Re-Weighting', () => {
       personaId: 'slow_cane',
     });
 
-    expect(cuiyuan.overallScore).toBeGreaterThan(wangjing.overallScore + 15);
+    expect(cuiyuan.overallScore).toBeGreaterThan(wangjing.overallScore! + 15);
     expect(cuiyuan.grade === 'S' || cuiyuan.grade === 'A').toBe(true);
     expect(cuiyuan.offlineChecklist.length).toBeGreaterThanOrEqual(4);
     expect(cuiyuan.isochrones.length).toBe(3);
@@ -128,7 +128,7 @@ describe('Five-Dimension Scoring & Dynamic Re-Weighting', () => {
       customWeights: { emergency: 10, walking: 20, daily: 60, park: 5, quiet: 5 },
     });
 
-    expect(parkHeavy.overallScore).toBeGreaterThan(dailyHeavy.overallScore);
+    expect(parkHeavy.overallScore).toBeGreaterThan(dailyHeavy.overallScore!);
   });
 });
 

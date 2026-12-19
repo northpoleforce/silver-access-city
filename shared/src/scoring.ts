@@ -2,8 +2,6 @@ import type {
   DimensionBreakdown,
   EmergencyHospitalRoute,
   GeoPoint,
-  InstitutionScenario,
-  InstitutionScenarioId,
   IsochroneRing,
   OfflineChecklistItem,
   PoiSummaryItem,
@@ -25,7 +23,6 @@ export const SENIOR_PERSONAS: Record<SeniorPersonaId, SeniorPersona> = {
     stairsPenaltyMinutes: 2.0,
     wheelchairBlockedByOverpass: false,
     defaultWeights: { emergency: 25, walking: 25, daily: 25, park: 15, quiet: 10 },
-    chronicFocus: ['膝关节保护', '日常慢病配药', '晨练安全'],
   },
   slow_cane: {
     id: 'slow_cane',
@@ -38,7 +35,6 @@ export const SENIOR_PERSONAS: Record<SeniorPersonaId, SeniorPersona> = {
     stairsPenaltyMinutes: 4.0,
     wheelchairBlockedByOverpass: false,
     defaultWeights: { emergency: 30, walking: 30, daily: 22, park: 8, quiet: 10 },
-    chronicFocus: ['防跌倒与防滑', '避开人行天桥/地道', '社区医院慢病随访'],
   },
   wheelchair_assisted: {
     id: 'wheelchair_assisted',
@@ -51,7 +47,6 @@ export const SENIOR_PERSONAS: Record<SeniorPersonaId, SeniorPersona> = {
     stairsPenaltyMinutes: 8.0,
     wheelchairBlockedByOverpass: true,
     defaultWeights: { emergency: 35, walking: 32, daily: 18, park: 5, quiet: 10 },
-    chronicFocus: ['无障碍零台阶通行', '急诊与长护险上门', '平坦公园绿道'],
   },
   cardio_priority: {
     id: 'cardio_priority',
@@ -64,50 +59,6 @@ export const SENIOR_PERSONAS: Record<SeniorPersonaId, SeniorPersona> = {
     stairsPenaltyMinutes: 3.5,
     wheelchairBlockedByOverpass: false,
     defaultWeights: { emergency: 42, walking: 20, daily: 18, park: 8, quiet: 12 },
-    chronicFocus: ['医院车程', '极端温差血压预警', '低噪音安静睡眠'],
-  },
-};
-
-export const INSTITUTION_SCENARIOS: Record<InstitutionScenarioId, InstitutionScenario> = {
-  family_home: {
-    id: 'family_home',
-    name: '家庭子女选房 / 选养老院',
-    organizationExamples: '异地子女、改善置换家庭',
-    primaryQuestion: '两套价格相近的小区，哪套真正适合父母安心养老、少爬天桥、急病救得快？',
-    pricingReference: 'C端按次报告 ¥19.9 / 年度康养护航 ¥99/年',
-    kpiFocus: ['膝盖友好度', '晚高峰急诊耗时', '子女线下看房核查清单'],
-  },
-  beike_agent: {
-    id: 'beike_agent',
-    name: '房产平台「适老宜居」空间认证',
-    organizationExamples: '贝壳找房、链家、我爱我家适老房源频道',
-    primaryQuestion: '如何为挂牌房源自动打上可验证的「适老化星级标签」，提升养老置换带看转化？',
-    pricingReference: 'SaaS API 按调用量阶梯计费 ¥0.3–0.8/次，年框 ¥30万+',
-    kpiFocus: ['房源批量评级', '双房PK带看说服力', '标准口径可复核'],
-  },
-  taikang_care: {
-    id: 'taikang_care',
-    name: '康养社区选址与竞品对标',
-    organizationExamples: '泰康之家、椿萱茂、越秀康养、亲和源',
-    primaryQuestion: '新建/改造康养社区周边三甲急诊冗余度与 15 分钟配套是否优于竞品项目？',
-    pricingReference: '企业选址决策系统 ¥15万–40万/年',
-    kpiFocus: ['三甲多路线急救冗余', '竞品项目五维雷达对标', '跨城可复制选址框架'],
-  },
-  pingan_ltci: {
-    id: 'pingan_ltci',
-    name: '长护险 / 居家养老环境风控',
-    organizationExamples: '平安人寿居家养老、中国人寿长护险经办团队',
-    primaryQuestion: '被保老人所住小区存在哪些高跌倒、高急救延误或极端天气风险，需前置干预？',
-    pricingReference: '保险风控数据接口 ¥20万–60万/年',
-    kpiFocus: ['天桥/地道跌倒暴露度', '72小时气象预警推送', '居家风险分层定价'],
-  },
-  civil_affairs: {
-    id: 'civil_affairs',
-    name: '民政 / 街道办 15 分钟养老补盲',
-    organizationExamples: '杭州/成都/北京各区民政局、街道办、老旧小区改造办',
-    primaryQuestion: '辖区哪些网格缺少老年助餐点、24h药店或被主干道割裂，财政预算该优先投哪里？',
-    pricingReference: '区县级智慧养老空间决策平台 ¥30万–80万/套',
-    kpiFocus: ['网格盲区热力图', '财政投入优先级排序', '公共普惠与资源均衡'],
   },
 };
 
@@ -270,7 +221,7 @@ export function computeCompositeScore(params: {
       : '请现场确认出入口、台阶和路面。');
   return {
     weights,
-    overallScore,
+    overallScore: coverage === 'insufficient' ? null : overallScore,
     grade: coverage === 'insufficient' ? ('—' as const) : grade,
     gradeLabel: coverage === 'insufficient' ? '资料不足' : label,
     coverage,

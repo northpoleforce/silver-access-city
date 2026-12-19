@@ -1,6 +1,7 @@
+import { demoForPreset, runStraightVsRealBenchmark } from '../../shared/src/assessment';
+import { runCareAgent } from '../../shared/src/careAgent';
+import { CITY_PRESETS } from '../../shared/src/presets';
 import type {
-  AgentChatResponse,
-  BenchmarkSummary,
   EvaluationResult,
   PlaceCandidate,
   ScoreWeights,
@@ -8,6 +9,20 @@ import type {
 } from '../../shared/src/types';
 export type Preset = { id: string; queryAddress: string; city: string; district: string };
 export type Meta = { live: boolean; presets: Preset[] };
+export const localMetadata: Meta = {
+  live: false,
+  presets: CITY_PRESETS.map(({ id, city, district, queryAddress }) => ({
+    id,
+    city,
+    district,
+    queryAddress,
+  })),
+};
+export function localDemo(id: string) {
+  const preset = CITY_PRESETS.find((p) => p.id === id);
+  if (!preset) throw new Error('没有匹配的示例。');
+  return demoForPreset(preset);
+}
 async function request<T>(url: string, body?: object, signal?: AbortSignal): Promise<T> {
   const timeout = AbortSignal.timeout(35000);
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
@@ -31,8 +46,7 @@ async function request<T>(url: string, body?: object, signal?: AbortSignal): Pro
 }
 export const api = {
   meta: (signal?: AbortSignal) => request<Meta>('meta', undefined, signal),
-  demo: (address: string, signal?: AbortSignal) =>
-    request<EvaluationResult>('evaluate', { source: 'demo', address }, signal),
+  demo: (id: string) => localDemo(id),
   search: (query: string, city: string, signal?: AbortSignal) =>
     request<{ places: PlaceCandidate[] }>('places', { query, city }, signal),
   live: (p: PlaceCandidate, signal?: AbortSignal) =>
@@ -41,27 +55,21 @@ export const api = {
       { source: 'live', address: p.name, placeId: p.placeId },
       signal,
     ),
-  benchmark: (id: SeniorPersonaId, signal?: AbortSignal) =>
-    request<BenchmarkSummary>('benchmark?personaId=' + id, undefined, signal),
+  benchmark: (id: SeniorPersonaId) => runStraightVsRealBenchmark(id),
   chat: (
     message: string,
     r: EvaluationResult,
-    otherId: string | undefined,
+    other: EvaluationResult | undefined,
     weights: ScoreWeights,
-    signal?: AbortSignal,
   ) =>
-    request<AgentChatResponse>(
-      'agent/chat',
-      {
-        message,
-        requestId: r.requestId,
-        otherId,
-        personaId: r.persona.id,
-        speed: r.persona.walkingSpeedMps,
-        customWeights: weights,
-      },
-      signal,
-    ),
+    runCareAgent({
+      message,
+      currentEvaluation: r,
+      comparisonTarget: other,
+      personaId: r.persona.id,
+      speed: r.persona.walkingSpeedMps,
+      customWeights: weights,
+    }),
 };
 export function msg(e: unknown) {
   return e instanceof Error ? e.message : '操作未完成，请重试。';
@@ -85,7 +93,8 @@ export function readLocal(key: string) {
 }
 export function storeLocal(key: string, value: string) {
   try {
-    localStorage.setItem('silver.v2.' + key, value);
+    if (value === '') localStorage.removeItem('silver.v2.' + key);
+    else localStorage.setItem('silver.v2.' + key, value);
     return true;
   } catch {
     return false;

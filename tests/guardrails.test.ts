@@ -8,7 +8,7 @@ import {
 import { compareResults, gridFor, profile, reprofile, scoreText } from '../shared/src/analysis.js';
 import { computeCompositeScore, normalizeWeights, SENIOR_PERSONAS } from '../shared/src/scoring.js';
 import { generateEvaluationMarkdownReport } from '../shared/src/reports.js';
-import { runCareAgent } from '../server/src/careAgent.js';
+import { runCareAgent } from '../shared/src/careAgent.js';
 import { AmapWebClient } from '../server/src/amapClient.js';
 import { evaluateLocation, runStraightVsRealBenchmark } from '../server/src/spatialEngine.js';
 
@@ -115,6 +115,7 @@ describe('可复算的出行规则', () => {
     const base = await demo();
     const result = { ...base, ...computeCompositeScore({ ...base, emergencyRoutes: [] }) };
     expect(result.coverage).toBe('insufficient');
+    expect(result.overallScore).toBeNull();
     expect(scoreText(result)).toContain('不评分');
     expect(result.dimensions[0].weight).toBe(0);
     expect(result.dimensions[0].summary).not.toContain('分钟');

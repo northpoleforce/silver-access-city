@@ -121,7 +121,7 @@ export function compareResults(left: EvaluationResult, right: EvaluationResult):
     left = align(left);
     right = align(right);
   }
-  const delta = left.overallScore - right.overallScore;
+  const delta = (left.overallScore ?? 0) - (right.overallScore ?? 0);
   const winner: CompareResult['winner'] = !comparable
     ? 'incomparable'
     : Math.abs(delta) <= 1
@@ -182,7 +182,7 @@ export function compareResults(left: EvaluationResult, right: EvaluationResult):
     left,
     right,
     winner,
-    scoreDelta: delta,
+    scoreDelta: comparable ? delta : null,
     dimensionDeltas,
     decisiveDiffs,
     headlineInsight:

@@ -1,19 +1,11 @@
-import { randomUUID } from 'node:crypto';
+import { assemble, demoForPreset } from '../../shared/src/assessment.js';
+export { runStraightVsRealBenchmark } from '../../shared/src/assessment.js';
 import { buildWalkingRouteAudit, haversineMeters } from '../../shared/src/barrierParser.js';
-import {
-  buildIsochroneRings,
-  buildOfflineChecklist,
-  computeCompositeScore,
-  poiLabels,
-  walkCategories,
-} from '../../shared/src/scoring.js';
+import { poiLabels, walkCategories } from '../../shared/src/scoring.js';
 import { compareResults, gridFor, profile, reprofile } from '../../shared/src/analysis.js';
-import { buildWeatherCareAdvisory, type RawWeatherInput } from '../../shared/src/weatherGuard.js';
-import { CITY_PRESETS, matchPresetByAddress } from '../../shared/src/presets.js';
+import { matchPresetByAddress } from '../../shared/src/presets.js';
 import type {
   AmapApiCallLog,
-  BenchmarkCase,
-  BenchmarkSummary,
   EmergencyHospitalRoute,
   EvaluationResult,
   PlaceCandidate,
@@ -25,7 +17,7 @@ import type {
   Source,
   WalkingRouteAudit,
 } from '../../shared/src/types.js';
-import { AmapWebClient, type Anchor, type Candidate } from './amapClient.js';
+import { AmapWebClient, type Candidate } from './amapClient.js';
 import { ServiceError } from './errors.js';
 
 export interface EvaluateOptions {
@@ -39,26 +31,28 @@ export interface EvaluateOptions {
   amapWebKey?: string;
 }
 
+// Fixed-size, process-local store. Expiration also runs during idle periods.
 class Ephemeral<T> {
-  private readonly data = new Map<string, { expires: number; value: T }>();
+  private readonly data = new Map<string, { expires: number; value: T; timer: NodeJS.Timeout }>();
   constructor(
     private readonly max: number,
     private readonly ttl: number,
   ) {}
-  set(key: string, value: T) {
-    const now = Date.now();
-    for (const [k, item] of this.data) {
-      if (item.expires > now) break;
-      this.data.delete(k);
-    }
+  private remove(key: string) {
+    const previous = this.data.get(key);
+    if (previous) clearTimeout(previous.timer);
     this.data.delete(key);
-    if (this.data.size >= this.max) this.data.delete(this.data.keys().next().value!);
-    this.data.set(key, { expires: now + this.ttl, value });
+  }
+  set(key: string, value: T) {
+    this.remove(key);
+    if (this.data.size >= this.max) this.remove(this.data.keys().next().value!);
+    const timer = setTimeout(() => this.remove(key), this.ttl).unref();
+    this.data.set(key, { expires: Date.now() + this.ttl, value, timer });
   }
   get(key: string) {
     const item = this.data.get(key);
     if (!item || item.expires <= Date.now()) {
-      this.data.delete(key);
+      this.remove(key);
       return;
     }
     return item.value;
@@ -76,7 +70,7 @@ export async function searchPlaces(query: string, city?: string) {
   const client = new AmapWebClient();
   const list = await client.inputTips(query, city);
   return list.map((place): PlaceCandidate => {
-    const placeId = randomUUID();
+    const placeId = crypto.randomUUID();
     candidates.set(placeId, { place, logs: client.audit.entries });
     return {
       placeId,
@@ -115,67 +109,10 @@ export async function getStaticMap(id: string, index: number) {
   }
   return loadingImages.get(key)!;
 }
-type Inputs = {
-  anchor: Anchor;
-  persona: SeniorPersona;
-  pois: PoiSummaryItem[];
-  walkingAudits: WalkingRouteAudit[];
-  emergencyRoutes: EmergencyHospitalRoute[];
-  weather: RawWeatherInput | null;
-  evidence: AmapApiCallLog[];
-  missing: string[];
-  source: Source;
-  placeId?: string;
-  customWeights?: Partial<ScoreWeights>;
-};
-function finish(inputs: Inputs): EvaluationResult {
-  const {
-    anchor,
-    persona,
-    pois,
-    walkingAudits,
-    emergencyRoutes,
-    weather,
-    evidence,
-    missing,
-    source,
-    customWeights,
-  } = inputs;
-  const ordered = [...emergencyRoutes].sort((a, b) => a.drivingMinutes - b.drivingMinutes);
-  const result: EvaluationResult = {
-    requestId: randomUUID(),
-    evaluatedAt: new Date().toISOString(),
-    dataSourceMode: source === 'demo' ? 'demo' : 'live_amap',
-    queryAddress: anchor.name,
-    formattedAddress: anchor.formattedAddress,
-    city: anchor.city,
-    district: anchor.district,
-    adcode: anchor.adcode,
-    location: anchor.location,
-    sourcePlaceId: inputs.placeId,
-    persona,
-    walkingAudits,
-    emergencyRoutes: ordered,
-    pois,
-    missing,
-    evidence,
-    amapCallIds: evidence.map((e) => e.id),
-    ...computeCompositeScore({ persona, walkingAudits, emergencyRoutes, pois, customWeights, missing }),
-    isochrones: buildIsochroneRings(anchor.location, persona),
-    weatherCare: weather
-      ? buildWeatherCareAdvisory(weather, persona, walkingAudits, source === 'demo')
-      : null,
-    offlineChecklist: buildOfflineChecklist(walkingAudits, ordered, persona),
-    limitations: [
-      source === 'demo'
-        ? '路线、设施和天气是固定演示数据，不能用于导航或判断现实服务。'
-        : '依据本次地图检索，每类最多查两个步行候选，不能覆盖全部入口或设施。',
-      '步速与障碍加时是可调整的估算假设。电梯、坡度、营业时间和路面状况需现场核实。',
-      '医院仅给出普通驾车参考。急诊服务和救护车到达时间未知。在中国大陆遇急症请立即拨打 120。',
-    ],
-  };
-  results.set(result.requestId, result);
-  return result;
+function finish(inputs: Parameters<typeof assemble>[0]) {
+  const r = assemble(inputs);
+  results.set(r.requestId, r);
+  return r;
 }
 function evaluateDemo(o: EvaluateOptions, persona: SeniorPersona) {
   const p = matchPresetByAddress(o.address, o.city);
@@ -185,21 +122,9 @@ function evaluateDemo(o: EvaluateOptions, persona: SeniorPersona) {
       422,
       'NO_DEMO',
     );
-  const walkingAudits = p.walkingRoutes.map((r) =>
-    buildWalkingRouteAudit({ ...r, origin: p.location, rawSteps: r.steps, persona }),
-  );
-  return finish({
-    anchor: { ...p, name: p.queryAddress },
-    persona,
-    pois: p.pois,
-    walkingAudits,
-    emergencyRoutes: p.emergencyRoutes,
-    weather: p.weather,
-    missing: [],
-    source: 'demo',
-    evidence: [],
-    customWeights: o.customWeights,
-  });
+  const r = demoForPreset(p, persona, o.customWeights);
+  results.set(r.requestId, r);
+  return r;
 }
 
 const groups: [PoiCategory, string, string, number, RegExp][] = [
@@ -416,59 +341,4 @@ export async function analyzeBlindSpots(
   o: Omit<EvaluateOptions, 'address'> & { districtAddress: string; gridSize?: 3 | 4 },
 ) {
   return gridFor(await evaluateLocation({ ...o, address: o.districtAddress }), o.gridSize ?? 3);
-}
-
-export function runStraightVsRealBenchmark(personaId: SeniorPersonaId = 'slow_cane'): BenchmarkSummary {
-  const persona = profile(personaId);
-  const cases: BenchmarkCase[] = CITY_PRESETS.flatMap((p) =>
-    p.walkingRoutes.map((r) => {
-      const a = buildWalkingRouteAudit({ ...r, rawSteps: r.steps, origin: p.location, persona });
-      const straight = a.straightDistanceMeters / (persona.walkingSpeedMps * 60);
-      return {
-        caseId: p.id + ':' + r.targetId,
-        city: p.city,
-        neighborhood: p.queryAddress,
-        poiName: r.targetName,
-        category: r.category,
-        straightDistanceMeters: a.straightDistanceMeters,
-        walkingDistanceMeters: r.walkingDistanceMeters,
-        detourRatio: a.detourRatio,
-        overpassCount: a.overpassCount,
-        underpassCount: a.underpassCount,
-        straightMinutesAssumed: Number(straight.toFixed(1)),
-        sameSpeedPass: straight <= 15,
-        routeOnlyMinutes: a.elderActualMinutes,
-        frictionMinutes: a.barrierPenaltyMinutes,
-        elderEquivalentMinutes: a.elderEquivalentMinutes,
-        straightPass15Min: a.isWithin15MinStraight,
-        elderRealPass15Min: a.isWithin15MinElderReal,
-        misjudged: a.straightLineMisjudged,
-        errorMinutes: Number((a.elderEquivalentMinutes - straight).toFixed(1)),
-      };
-    }),
-  );
-  const n = cases.length;
-  const count = (test: (c: BenchmarkCase) => boolean) => cases.filter(test).length;
-  const straightPassCount = count((c) => c.straightPass15Min),
-    misjudgedCount = count((c) => c.misjudged);
-  return {
-    generatedAt: new Date().toISOString(),
-    personaId,
-    totalRoutesEvaluated: n,
-    citiesCovered: [...new Set(cases.map((c) => c.city))],
-    straightPassCount,
-    misjudgedCount,
-    elderRealPassCount: count((c) => c.elderRealPass15Min),
-    sameSpeedPassCount: count((c) => c.sameSpeedPass),
-    sameSpeedGapCount: count((c) => c.sameSpeedPass && !c.elderRealPass15Min),
-    routeOnlyPassCount: count((c) => c.walkingDistanceMeters <= persona.walkingSpeedMps * 900),
-    disagreementPct: Number(((100 * misjudgedCount) / Math.max(1, straightPassCount)).toFixed(1)),
-    avgDetourRatio: Number((cases.reduce((s, c) => s + c.detourRatio, 0) / n).toFixed(2)),
-    avgErrorMinutes: Number((cases.reduce((s, c) => s + c.errorMinutes, 0) / n).toFixed(1)),
-    maxErrorMinutes: Math.max(...cases.map((c) => c.errorMinutes)),
-    overpassInvolvedPct: Number(
-      ((100 * count((c) => c.overpassCount + c.underpassCount > 0)) / n).toFixed(1),
-    ),
-    cases,
-  };
 }

@@ -20,8 +20,8 @@ import type {
   SeniorPersonaId,
   VisitRecord,
 } from '../../shared/src/types';
-import { api, msg, readLocal, storeLocal, type Meta } from './api';
-import { Dialog, ModeBar, Notice, Waiting } from './components/Common';
+import { api, localMetadata, readLocal, storeLocal, type Meta } from './api';
+import { Dialog, ModeBar, Notice } from './components/Common';
 import { LocationPicker } from './components/LocationPicker';
 import { LifeCircle, RouteDetails, CareInfo } from './components/LifeCircle';
 import { Chat } from './components/Chat';
@@ -64,8 +64,12 @@ function currentPage(): Page {
 }
 
 export default function App() {
-  const [ready, set] = useState<Ready>();
-  const [error, fail] = useState('');
+  const [ready, set] = useState<Ready>(() => ({
+    meta: localMetadata,
+    first: api.demo('hz-cuiyuan'),
+    second: api.demo('hz-liangzhu'),
+  }));
+  const [error, fail] = useState(false);
   const [attempt, retry] = useState(0);
   const [large, makeLarge] = useState(() => readLocal('large') === 'yes');
   useEffect(() => {
@@ -75,35 +79,32 @@ export default function App() {
   useEffect(() => {
     const controller = new AbortController(),
       s = controller.signal;
-    fail('');
-    // Avoid submitting addresses to the mapping service on first load.
-    Promise.all([api.meta(s), api.demo('hz-cuiyuan', s), api.demo('hz-liangzhu', s)])
-      .then(([meta, first, second]) => {
-        if (!s.aborted) set({ meta, first, second });
+    fail(false);
+    api
+      .meta(s)
+      .then((meta) => {
+        if (!s.aborted) set((current) => ({ ...current, meta: { ...localMetadata, live: meta.live } }));
       })
-      .catch((e) => {
-        if (!s.aborted) fail(msg(e));
+      .catch(() => {
+        if (!s.aborted) fail(true);
       });
     return () => controller.abort();
   }, [attempt]);
-  if (!ready)
-    return (
-      <main className="startup">
-        <img width="54" height="54" src="./mark.svg" alt="" />
-        <h1>银龄生活圈</h1>
-        {error ? (
-          <>
-            <Notice>{error}</Notice>
-            <button className="primary" onClick={() => retry(attempt + 1)}>
-              重新加载
+  return (
+    <>
+      {error && (
+        <div className="wrap">
+          <Notice>
+            暂时无法连接查询服务。可以继续体验示例、助手和手算。
+            <button className="link" onClick={() => retry(attempt + 1)}>
+              重新连接
             </button>
-          </>
-        ) : (
-          <Waiting text="正在打开生活圈…" />
-        )}
-      </main>
-    );
-  return <Workspace ready={ready} large={large} toggle={() => makeLarge((v) => !v)} />;
+          </Notice>
+        </div>
+      )}
+      <Workspace ready={ready} large={large} toggle={() => makeLarge((v) => !v)} />
+    </>
+  );
 }
 
 function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; toggle: () => void }) {
@@ -175,7 +176,7 @@ function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; tog
   }
   function applyAnswer(a: AgentChatResponse) {
     if (a.attachedComparison) {
-      const { left, right } = a.attachedComparison;
+      const { left, right } = a.selection ?? a.attachedComparison;
       chooseMode(left.persona.id);
       if (left.requestId !== r.requestId || right.requestId !== other?.requestId) {
         setFirst(left);
@@ -187,8 +188,21 @@ function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; tog
       chooseMode(a.attachedEvaluation.persona.id);
       pick(a.attachedEvaluation);
       go('home');
-    } else if (a.attachedGrid) open('grid');
-    else if (a.intent === 'checklist') go('visit');
+    } else {
+      const item = a.context ?? r;
+      chooseMode(item.persona.id);
+      if (item.requestId !== r.requestId) pick(item);
+      if (a.routeTarget) {
+        select(
+          Math.max(
+            0,
+            item.walkingAudits.findIndex((route) => route.targetId === a.routeTarget),
+          ),
+        );
+        open('route');
+      } else if (a.attachedGrid) open('grid');
+      else if (a.intent === 'checklist') go('visit');
+    }
   }
   const openRoute = () => open('route');
   const share = () => open('share');
@@ -330,6 +344,7 @@ function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; tog
                     maxLength={100}
                     aria-label="搜索城市和小区"
                     placeholder="输入城市和小区名"
+                    aria-describedby="searchprivacy"
                     value={query}
                     onChange={(e) => type(e.target.value)}
                   />
@@ -339,7 +354,10 @@ function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; tog
                   </button>
                 </form>
               )}
-              <button className="samplebtn secondary" onClick={() => open('samples')}>
+              <button
+                className={'samplebtn secondary' + (ready.meta.live ? ' withsearch' : '')}
+                onClick={() => open('samples')}
+              >
                 换示例
                 <ChevronDown size={16} />
               </button>
@@ -351,6 +369,11 @@ function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; tog
             </div>
           )}
         </div>
+        {page === 'home' && ready.meta.live && (
+          <p id="searchprivacy" className="fine searchprivacy">
+            仅查公共地点，查询经新加坡服务器发送给高德。请勿填门牌号或电话。
+          </p>
+        )}
         {page !== 'visit' && <ModeBar id={id} speed={speed} choose={chooseMode} edit={edit} />}
         {page === 'home' ? (
           <>

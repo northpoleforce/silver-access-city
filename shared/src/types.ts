@@ -1,8 +1,5 @@
 export type SeniorPersonaId = 'active_elder' | 'slow_cane' | 'wheelchair_assisted' | 'cardio_priority';
 
-export type InstitutionScenarioId =
-  'family_home' | 'beike_agent' | 'taikang_care' | 'pingan_ltci' | 'civil_affairs';
-
 export type PoiCategory =
   | 'hospital_er'
   | 'community_clinic'
@@ -24,11 +21,11 @@ export interface GeoPoint {
 }
 
 export interface ScoreWeights {
-  emergency: number; // 急救生命线 (默认 30)
-  walking: number; // 步行无障碍阻力 (默认 25)
-  daily: number; // 日常刚需配套 (默认 25)
-  park: number; // 公园休憩绿地 (默认 10)
-  quiet: number; // 安静宜居与环境缓冲 (默认 10)
+  emergency: number; // 普通驾车到医院
+  walking: number; // 步行负担
+  daily: number; // 日常配套
+  park: number; // 休闲绿地
+  quiet: number; // 交通环境
 }
 
 export interface SeniorPersona {
@@ -42,16 +39,6 @@ export interface SeniorPersona {
   stairsPenaltyMinutes: number; // 台阶惩罚
   wheelchairBlockedByOverpass: boolean;
   defaultWeights: ScoreWeights;
-  chronicFocus: string[];
-}
-
-export interface InstitutionScenario {
-  id: InstitutionScenarioId;
-  name: string;
-  organizationExamples: string;
-  primaryQuestion: string;
-  pricingReference: string;
-  kpiFocus: string[];
 }
 
 export interface BarrierEvent {
@@ -199,7 +186,7 @@ export interface EvaluationResult {
   location: GeoPoint;
   persona: SeniorPersona;
   weights: ScoreWeights;
-  overallScore: number;
+  overallScore: number | null;
   grade: 'S' | 'A' | 'B' | 'C' | 'D' | '—';
   gradeLabel: string;
   headlineVerdict: string;
@@ -224,7 +211,7 @@ export interface CompareResult {
   left: EvaluationResult;
   right: EvaluationResult;
   winner: 'left' | 'right' | 'tie' | 'incomparable';
-  scoreDelta: number;
+  scoreDelta: number | null;
   headlineInsight: string;
   dimensionDeltas: Array<{
     key: keyof ScoreWeights;
@@ -351,8 +338,11 @@ export interface AgentChatResponse {
     | 'route'
     | 'checklist'
     | 'calculator';
-  engineMode: 'llm_orchestrated' | 'deterministic_spatial_agent';
+  engineMode: 'deterministic_spatial_agent';
   traces: AgentToolTrace[];
+  context?: EvaluationResult;
+  routeTarget?: string;
+  selection?: { left: EvaluationResult; right: EvaluationResult };
   attachedEvaluation?: EvaluationResult;
   attachedComparison?: CompareResult;
   attachedGrid?: BlindSpotAnalysisResult;

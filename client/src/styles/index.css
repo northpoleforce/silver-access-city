@@ -1992,7 +1992,7 @@ progress::-moz-progress-bar {
   .large .routename b {
     font-size: 0.99rem;
   }
-  .large .samplebtn {
+  .large .samplebtn.withsearch {
     display: none;
   }
   .large .mapnote {
@@ -2053,7 +2053,7 @@ progress::-moz-progress-bar {
     gap: 0.2rem;
   }
   .large .line.actions {
-    display: none;
+    flex-shrink: 0;
   }
   .large .weightrow,
   .large .counter {
@@ -2099,5 +2099,36 @@ progress::-moz-progress-bar {
   }
   .printonly h2 {
     margin-top: 1em;
+  }
+}
+
+.searchprivacy {
+  margin-top: 0.28rem;
+  text-align: right;
+  font-size: 0.84rem;
+}
+@media (max-width: 850px) {
+  .searchprivacy {
+    text-align: left;
+    line-height: 1.52;
+    margin-top: 0.45rem;
+  }
+}
+@media (max-height: 650px) {
+  .chatbox {
+    height: calc(93dvh - 4rem);
+    overflow-y: auto;
+  }
+  .prompts {
+    max-height: 4rem;
+  }
+  .chatplace {
+    padding: 0.32rem 0.7rem;
+  }
+  .chatnote {
+    display: none;
+  }
+  .messages {
+    min-height: 6rem;
   }
 }

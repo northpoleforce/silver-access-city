@@ -13,8 +13,8 @@ import {
   generateCompareMarkdownReport,
 } from '../../shared/src/reports.js';
 import { compareResults, reprofile } from '../../shared/src/analysis.js';
-import { urgent } from '../../shared/src/safety.js';
-import { runCareAgent } from './careAgent.js';
+import { urgent, locationWarning } from '../../shared/src/safety.js';
+import { runCareAgent } from '../../shared/src/careAgent.js';
 import { AmapWebClient } from './amapClient.js';
 import { ServiceError } from './errors.js';
 import {
@@ -32,8 +32,14 @@ const address = z
   .trim()
   .min(2)
   .max(100)
-  .regex(/^[^\p{Cc}<>]*$/u);
-const city = z.string().trim().max(30).optional();
+  .regex(/^[^\p{Cc}<>]*$/u)
+  .refine((v) => !locationWarning(v));
+const city = z
+  .string()
+  .trim()
+  .max(30)
+  .refine((v) => !locationWarning(v))
+  .optional();
 const uuid = z.string().uuid();
 const persona = z.enum(['active_elder', 'slow_cane', 'wheelchair_assisted', 'cardio_priority']);
 const weight = z.number().finite().min(0).max(100);
