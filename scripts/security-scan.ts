@@ -1,142 +1,86 @@
-import fs from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-interface Finding {
-  severity: 'HIGH' | 'MEDIUM' | 'LOW';
-  rule: string;
-  file: string;
-  line: number;
-  snippet: string;
-}
-
-const TARGET_DIRS = ['shared/src', 'server/src', 'mcp-server/src', 'cli/src', 'client/src', 'scripts'];
-const EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx']);
-
-const RULES: Array<{
-  id: string;
-  severity: Finding['severity'];
-  regex: RegExp;
-  desc: string;
-}> = [
-  {
-    id: 'NO_HARDCODED_SECRET',
-    severity: 'HIGH',
-    regex: /(?:amap_key|api_key|secret_key|sk-[a-zA-Z0-9]{20,})\s*[:=]\s*['"][A-Za-z0-9_-]{16,}['"]/i,
-    desc: '禁止硬编码 API Key 或 Secret',
-  },
-  {
-    id: 'NO_DYNAMIC_EVAL',
-    severity: 'HIGH',
-    regex: /\b(?:eval|new\s+Function)\s*\(/,
-    desc: '禁止动态代码执行 eval / new Function',
-  },
-  {
-    id: 'NO_DANGEROUS_HTML',
-    severity: 'HIGH',
-    regex: /dangerouslySetInnerHTML|innerHTML\s*=/,
-    desc: '禁止未经净化的 HTML 注入（防 XSS）',
-  },
-  {
-    id: 'NO_SHELL_INJECTION',
-    severity: 'HIGH',
-    regex: /\b(?:exec|execSync|spawn)\s*\(/,
-    desc: '禁止在服务端业务逻辑中直接拼接 Shell 执行',
-  },
-  {
-    id: 'NO_INSECURE_HTTP_API',
-    severity: 'MEDIUM',
-    regex: /http:\/\/(?!localhost|127\.0\.0\.1)/,
-    desc: '外部接口必须使用 HTTPS 传输加密',
-  },
+const roots = ['client/src', 'server/src', 'shared/src', 'mcp-server/src', 'cli/src'];
+const read = (file: string) => readFileSync(file, 'utf8');
+const files = roots.flatMap((dir) =>
+  readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .filter((p) => /\.tsx?$/.test(p))
+    .map((p) => path.join(dir, p)),
+);
+const all = files.map(read).join('\n');
+const client = files
+  .filter((p) => p.startsWith('client/') || p.startsWith('shared/'))
+  .map(read)
+  .join('\n');
+const service = read('server/src/index.ts'),
+  provider = read('server/src/amapClient.ts');
+const git = read('.gitignore').split('\n'),
+  docker = read('.dockerignore').split('\n');
+const policies: [string, boolean][] = [
+  ['客户端与共享代码不读取服务端密钥名', !/AMAP_WEB_KEY|VITE_AMAP|LLM_API_KEY/.test(client)],
+  [
+    'Git 排除本地配置、密钥文件和临时目录',
+    ['.env', '.env.*', '*.key', '*.pem', '.tmp/'].every((x) => git.includes(x)),
+  ],
+  [
+    '容器构建仅放行声明的目录，排除环境配置',
+    docker[0] === '*' && docker.includes('**/.env*') && read('Dockerfile').includes('USER node'),
+  ],
+  [
+    '服务与前端使用结构化渲染，不拼接 HTML 注入页面',
+    !/dangerouslySetInnerHTML|\.innerHTML\s*=/.test(all),
+  ],
+  [
+    '不在业务层执行动态脚本或调用系统命令',
+    !/\beval\s*\(|new Function\s*\(|node:child_process/.test(all),
+  ],
+  [
+    '高德请求目标使用固定 HTTPS 域名，禁重定向并设超时',
+    provider.includes("'https://restapi.amap.com'") &&
+      provider.includes("redirect: 'error'") &&
+      provider.includes('AbortSignal.timeout('),
+  ],
+  [
+    '服务声明请求体限制、速率限制与响应头策略',
+    service.includes('rateLimit(') && service.includes("limit: '16kb'") && service.includes('helmet('),
+  ],
+  [
+    '查询响应禁止共享缓存，日志仅保留允许的参数字段',
+    service.includes('private, no-store') &&
+      read('server/src/auditLogger.ts').includes('].includes(key)'),
+  ],
+  [
+    '部署服务以独立账户运行且仅读取根目录配置',
+    read('ops/silver-access-city.service').includes('User=silvercity') &&
+      read('ops/silver-access-city.service').includes('ProtectSystem=strict') &&
+      read('ops/silver-access-city.service').includes('NoNewPrivileges=true'),
+  ],
+  [
+    '示例配置没有实际密钥，依赖有锁文件',
+    /^AMAP_WEB_KEY=\s*$/m.test(read('.env.example')) && existsSync('package-lock.json'),
+  ],
 ];
-
-function walkFiles(dir: string, acc: string[] = []): string[] {
-  if (!fs.existsSync(dir)) return acc;
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      walkFiles(full, acc);
-    } else if (EXTENSIONS.has(path.extname(entry.name))) {
-      acc.push(full);
-    }
-  }
-  return acc;
-}
-
-const root = process.cwd();
-const files: string[] = [];
-for (const d of TARGET_DIRS) {
-  walkFiles(path.join(root, d), files);
-}
-
-const findings: Finding[] = [];
-let totalLines = 0;
-
-for (const file of files) {
-  const rel = path.relative(root, file);
-  // Skip self scanner definition file to avoid matching its own regex literals
-  if (rel === 'scripts/security-scan.ts') continue;
-  const content = fs.readFileSync(file, 'utf-8');
-  const lines = content.split(/\r?\n/);
-  totalLines += lines.length;
-
-  lines.forEach((line, idx) => {
-    for (const rule of RULES) {
-      if (rule.regex.test(line)) {
-        findings.push({
-          severity: rule.severity,
-          rule: `${rule.id} (${rule.desc})`,
-          file: rel,
-          line: idx + 1,
-          snippet: line.trim().slice(0, 100),
-        });
-      }
-    }
-  });
-}
-
-const highCount = findings.filter((f) => f.severity === 'HIGH').length;
-const mediumCount = findings.filter((f) => f.severity === 'MEDIUM').length;
-
-const md = [
-  '# 代码安全与静态质量扫描报告',
+const passed = policies.filter(([, pass]) => pass).length;
+const markdown = [
+  '# 工程质量与隐私约束检查',
   '',
-  `- 扫描时间：${new Date().toISOString()}`,
-  `- 扫描范围：\`${TARGET_DIRS.join('`, `')}\``,
-  `- 扫描文件数：**${files.length} 个 TypeScript/TSX 源文件**`,
-  `- 累计有效代码行数：**${totalLines} 行**`,
-  `- 高危安全问题：**${highCount} 项**`,
-  `- 中危规范问题：**${mediumCount} 项**`,
+  `在项目根目录运行 ` + '`npm run scan`' + ` 可重建本表。当前 ${passed}/${policies.length} 项通过。`,
   '',
-  '## 静态安全规则校验清单',
+  `检查了 ${files.length} 份业务源文件，以及仓库、容器、systemd 和示例环境配置。采用固定规则检查约定，不读取本机密钥，不输出源码片段。`,
   '',
-  '| 规则编号 | 严重级别 | 检查项说明 | 扫描结果 |',
-  '| :--- | :---: | :--- | :---: |',
-  ...RULES.map((r) => {
-    const hit = findings.filter((f) => f.rule.startsWith(r.id)).length;
-    return `| \`${r.id}\` | ${r.severity} | ${r.desc} | ${hit === 0 ? '通过 (0 命中)' : `发现 ${hit} 处`} |`;
-  }),
+  '| 检查约定 | 结果 |',
+  '|---|---|',
+  ...policies.map(([rule, ok]) => `| ${rule} | ${ok ? '通过' : '未通过'} |`),
   '',
-  '## 隐私与密钥保护设计核查',
+  '## 如何复核',
   '',
-  '- 所有高德 Web API Key、JS API Key、LLM Key 均通过 `.env` 环境变量或前端本地 `localStorage` + HTTP Header 传入，代码仓库与日志系统零明文硬编码。',
-  '- `server/src/auditLogger.ts` 在记录每次高德请求参数时显式排除 `key` 字段，确保评审导出的调用存证清单自动脱敏。',
-  '- Express API 全部入口均接入 `zod` 严格输入 Schema 校验与长度上限控制，防止恶意超长输入与非法参数注入。',
-  '- 外部高德 API 请求全部使用 HTTPS 并配置 9 秒 `AbortController` 超时熔断与沙盒降级，确保无雪崩风险。',
+  '- 用 `npm ci` 安装锁定版本，再执行 `npm run verify:all`。类型检查、ESLint、Vitest、样例重算、约束检查与生产构建任何一步失败会返回非零状态。',
+  '- 接口、客户端和进程测试分别覆盖输入验证、失败恢复、会话内记录、令牌过期、脱敏字段、MCP 与 CLI。真实高德复核另见 [十城记录](live-check.md)，默认验证不消耗接口配额。',
+  '- 本表只能验证列出的工程约定。它不提供依赖风险全量审计、第三方安全认证或无障碍合规认证。验收时还要复核服务商政策、部署权限、密钥配额与真实设备表现。',
   '',
-  findings.length > 0
-    ? ['## 扫描发现明细', '', ...findings.map((f) => `- [${f.severity}] ${f.file}:${f.line} ${f.rule} -> \`${f.snippet}\``)].join('\n')
-    : '## 扫描结论\n\n**PASS — 未检出高危或中危安全漏洞，符合大赛复赛代码质量与安全规范要求。**',
 ].join('\n');
-
-const docsDir = path.join(root, 'docs');
-fs.mkdirSync(docsDir, { recursive: true });
-const outPath = path.join(docsDir, 'security-and-quality-report.md');
-fs.writeFileSync(outPath, md, 'utf-8');
-
-console.log(`[SecurityScan] Scanned ${files.length} files (${totalLines} LOC). High=${highCount}, Medium=${mediumCount}`);
-console.log(`[SecurityScan] Report written to ${outPath}`);
-
-if (highCount > 0) {
-  process.exit(1);
-}
+mkdirSync('docs', { recursive: true });
+writeFileSync('docs/security-and-quality-report.md', markdown);
+console.log(`Repository checks: ${passed}/${policies.length} · ${files.length} source files`);
+if (passed !== policies.length) process.exitCode = 1;
