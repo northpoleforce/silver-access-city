@@ -1,5 +1,6 @@
 import type { CompareResult, EvaluationResult, VisitRecord } from './types.js';
 import { scoreText, sourceText } from './analysis.js';
+import { observations, restSummary } from './fieldNotes.js';
 import { poiLabels } from './scoring.js';
 
 function safe(text: string) {
@@ -7,7 +8,7 @@ function safe(text: string) {
 }
 export const timeLabel = (iso: string) =>
   new Date(iso).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
-export function generateEvaluationMarkdownReport(r: EvaluationResult, checks: VisitRecord = {}) {
+export function generateEvaluationMarkdownReport(r: EvaluationResult, record: VisitRecord = {}) {
   return [
     '# 银龄无障碍城市 · 15 分钟生活圈',
     '',
@@ -19,6 +20,7 @@ export function generateEvaluationMarkdownReport(r: EvaluationResult, checks: Vi
     `${r.persona.name} · ${r.persona.walkingSpeedMps} 米/秒 · ${scoreText(r)}`,
     '',
     r.headlineVerdict,
+    restSummary(r),
     ...r.keyWarnings.map((s) => '- ' + safe(s)),
     '',
     '## 常走的路线',
@@ -51,9 +53,11 @@ export function generateEvaluationMarkdownReport(r: EvaluationResult, checks: Vi
     '',
     '## 现场核查',
     '',
+    ...observations(r, record).map((s) => '- ' + safe(s)),
+    '',
     ...r.offlineChecklist.map(
       (c) =>
-        `- ${checks[c.id]?.answer === 'pass' ? '已确认' : checks[c.id]?.answer === 'issue' ? '有问题' : '待确认'} · ${safe(c.question)} ${safe(checks[c.id]?.note || '')}`,
+        `- ${record.checks?.[c.id]?.answer === 'pass' ? '已确认' : record.checks?.[c.id]?.answer === 'issue' ? '有问题' : '待确认'} · ${safe(c.question)} ${safe(record.checks?.[c.id]?.note || '')}`,
     ),
     '',
     '## 使用范围',
@@ -67,10 +71,11 @@ export function generateEvaluationMarkdownReport(r: EvaluationResult, checks: Vi
     '',
   ].join('\n');
 }
-export function generateCompareMarkdownReport(c: CompareResult) {
+export function generateCompareMarkdownReport(c: CompareResult, warning = '') {
   return [
     '# 两地生活圈对比',
     '',
+    ...(warning ? ['> ' + safe(warning), ''] : []),
     safe(c.headlineInsight),
     ...c.decisiveDiffs.map((v) => '- ' + v),
     '',

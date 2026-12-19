@@ -57,7 +57,7 @@ function normalizeStr(val: string | string[] | undefined): string {
 }
 
 /**
- * 核心创新算子 #1：适老步行阻力 NLP 解析引擎（Knee-Friendly Walking Friction Parser）
+ * 基于步行指令的障碍提示规则，无法确认实际通行条件。
  * 从高德步行路径规划的每一个 step 中识别：
  * - 人行天桥（膝盖高负荷 + 轮椅潜在阻断）
  * - 地下通道（上下长梯 + 照明/湿滑风险）
@@ -76,7 +76,7 @@ export function parseWalkingStepBarriers(
   const standardDurationSec = Math.max(0, Number(step.duration) || 0);
   const combinedText = `${instruction} ${action} ${assistantAction}`
     .replace(
-      /(?:无需|不用|避开|绕开|不走|没有|无)(?:经过|通过|走)?(?:人行天桥|天桥|地下通道|台阶|楼梯|阶梯|陡坡)/g,
+      /(?:无需|不用|避开|绕开|不走|没有|没|无)(?:经过|通过|走)?(?:人行天桥|天桥|地下通道|台阶|楼梯|阶梯|陡坡)/g,
       '',
     )
     .replace(/天桥(?:路|街|区|站|东里|南里)/g, '');
@@ -111,7 +111,12 @@ export function parseWalkingStepBarriers(
     });
   }
 
-  if (/楼梯|台阶|阶梯|陡坡/.test(combinedText)) {
+  // Stairs of the bridge or tunnel itself are already included in its surcharge.
+  const stairText = combinedText.replace(
+    /(?:天桥|过街桥|地下通道|地道)(?:上|下)?(?:自带|附带|有|的)?(?:[一二两三\d]+[段处]?)?(?:楼梯|台阶|阶梯)/g,
+    '',
+  );
+  if (/楼梯|台阶|阶梯|陡坡/.test(stairText)) {
     barriers.push({
       type: 'stairs',
       label: '台阶/坡道',

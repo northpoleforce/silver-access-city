@@ -1,3 +1,4 @@
+import { restSummary, withRest } from './fieldNotes.js';
 import { estimateTrip } from './barrierParser.js';
 import { compareResults, gridFor, profile, reprofile, scoreText, sourceText } from './analysis.js';
 import { matchPresetByAddress } from './presets.js';
@@ -86,7 +87,15 @@ export async function runCareAgent(o: AgentChatOptions): Promise<AgentChatRespon
     );
   if (meters) {
     const normalized = text
-      .replace(/没有|无|不走|不经过/g, '0')
+      .replace(/\s+/g, '')
+      .replace(
+        /(?:没有|没|无|不走|不经过|不需要|无需|不用|避开)(?:经过|通过|走|爬|上|过)?(?=(?:人行)?天桥|地下通道|地道|台阶|过街|红绿灯)/g,
+        '0',
+      )
+      .replace(
+        /((?:人行)?天桥|地下通道|地道)(?:上|下)?(?:自带|附带|有|的)(?:[一二两三\d]+[段处]?)?台阶/g,
+        '$1',
+      )
       .replace(/二十/g, '20')
       .replace(/十([一二三四五六七八九])/g, (_, c: string) =>
         String(10 + '零一二三四五六七八九'.indexOf(c)),
@@ -123,7 +132,9 @@ export async function runCareAgent(o: AgentChatOptions): Promise<AgentChatRespon
       );
     }
   }
-  const compare = /比较|对比|哪(?:里|个).{0,5}(更好|适合)|PK/i.test(text);
+  const compare =
+    /对比|比较(?:一下|这两|两个)|哪(?:里|个|处).{0,5}(更好|适合|好些)|PK/i.test(text) ||
+    /比较.+(?:和|与|跟)/.test(text);
   const pair = text.match(
     /(?:对比|比较|PK)\s*(.+?)\s*(?:和|与|跟|vs|、)\s*(.+?)(?:[，,？?。]|哪|谁|$)/i,
   );
@@ -133,6 +144,13 @@ export async function runCareAgent(o: AgentChatOptions): Promise<AgentChatRespon
     ? reprofile(o.currentEvaluation, personaId, weights, speed)
     : undefined;
   if (compare) {
+    if (
+      !pair &&
+      /(?:和|跟|与|对比|比较).{2,}(?:市|小区|区|村|花园|街道|公园)|.{2,}(?:和|与|跟|vs).{2,}(?:谁|哪)/i.test(
+        text,
+      )
+    )
+      return answer('general', '请先在“两地对比”确认两个起点，避免把同名小区混在一起。');
     const a = pair ? preset(pair[1]) : null,
       b = pair ? preset(pair[2]) : null;
     const left = pair ? (a ? demo(a) : undefined) : active;
@@ -185,6 +203,24 @@ export async function runCareAgent(o: AgentChatOptions): Promise<AgentChatRespon
   const r = sample ? demo(sample) : active;
   if (!r) return answer('general', '请先选一个地点，也可以直接输入“走 450 米，有 1 座天桥”。');
   const prefix = `${r.queryAddress} · ${persona.name}（${sourceText(r)}）\n`;
+  const restMatch = text.match(/(?:歇(?:一歇|息)?|休息|停留)\s*(\d+)\s*分/);
+  if (restMatch) {
+    const rest = Number(restMatch[1]);
+    if (rest > 90) return answer('general', '请按一次单程输入 0 到 90 分钟以内的休息时间。');
+    const category = purpose(text);
+    const route = category ? r.walkingAudits.find((a) => a.category === category) : undefined;
+    trace('休息时间试算', `单程加 ${rest} 分钟`);
+    if (route) {
+      const trial = withRest(r, route, rest);
+      return answer(
+        'route',
+        prefix +
+          `到${route.targetName}，休息 ${rest} 分钟后，单程约 ${trial.total} 分钟。${trial.verify ? '请先核实电梯或平层路线。' : trial.within ? '在 15 分钟内。' : '超过 15 分钟。'}`,
+        { context: r, routeTarget: route.targetId },
+      );
+    }
+    return answer('route', prefix + (category ? '没有取得这类路线。' : restSummary(r, rest)));
+  }
   if (/气温|天气|出门|下雨|预报|关怀|降温|气象/.test(text)) {
     trace('天气提醒', '读取本次结果的天气与路径');
     return answer(

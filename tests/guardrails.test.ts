@@ -126,6 +126,8 @@ describe('可复算的出行规则', () => {
         .barriers;
     expect(step('沿建设大道走40米，无台阶')).toEqual([]);
     expect(step('不走人行天桥')).toEqual([]);
+    expect(step('经过人行天桥的楼梯').map((b) => b.type)).toEqual(['overpass']);
+    expect(step('过人行天桥，再走一段台阶').map((b) => b.type)).toEqual(['overpass', 'stairs']);
     expect(step('沿天桥路向东')).toEqual([]);
     expect(step('走人行天桥横穿建设大道').map((b) => b.type)).toEqual(['overpass']);
   });

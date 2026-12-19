@@ -7,11 +7,13 @@ import { placeName, Source, Waiting } from './Common';
 
 type Turn = { message: string; answer?: AgentChatResponse; error?: string };
 export function Chat({
+  blockedRoutes,
   r,
   other,
   weights,
   apply,
 }: {
+  blockedRoutes: string[];
   r: EvaluationResult;
   other?: EvaluationResult;
   weights: ScoreWeights;
@@ -29,6 +31,7 @@ export function Chat({
     '买菜要多久？',
     '有哪些路需要核实电梯？',
     '看看天气，能出门吗？',
+    '路上歇 3 分钟呢？',
     '走 450 米，有 1 座天桥',
     other ? '对比这两个地点' : '列出现场核查清单',
   ];
@@ -57,6 +60,15 @@ export function Chat({
     busy(true);
     try {
       const answer = await api.chat(q, r, other, weights);
+      if (
+        blockedRoutes.length &&
+        ['evaluate', 'route', 'compare'].includes(answer.intent) &&
+        (!answer.context || answer.context.requestId === r.requestId)
+      ) {
+        answer.reply =
+          `请留意，${placeName(r)}的${blockedRoutes.join('、')}路线曾记录为未走通。请先核实或改道。\n` +
+          answer.reply;
+      }
       set([...next, { message: q, answer }]);
     } catch (e) {
       set([...next, { message: q, error: msg(e) }]);

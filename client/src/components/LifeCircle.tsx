@@ -16,7 +16,9 @@ import {
 import { poiLabels, walkCategories } from '../../../shared/src/scoring';
 import { routeSummary, sourceText } from '../../../shared/src/analysis';
 import { timeLabel } from '../../../shared/src/reports';
-import type { EvaluationResult } from '../../../shared/src/types';
+import { observationKey, observationText, restSummary, blocked } from '../../../shared/src/fieldNotes';
+import { RestEstimate } from './FieldLog';
+import type { EvaluationResult, VisitRecord } from '../../../shared/src/types';
 import {
   CopyButton,
   DestinationIcon,
@@ -28,15 +30,23 @@ import {
 } from './Common';
 import { RouteMap, toAmap } from './RouteMap';
 
-type Props = { r: EvaluationResult; index: number; select: (i: number) => void; open: () => void };
+type Props = {
+  record: VisitRecord;
+  r: EvaluationResult;
+  index: number;
+  select: (i: number) => void;
+  open: () => void;
+};
 export function LifeCircle({
   r,
   index,
   select,
   open,
   change,
+  record,
   share,
 }: { change: () => void; share: () => void } & Props) {
+  const stopped = blocked(r, record);
   const { total, within } = routeSummary(r);
   const missing = walkCategories.filter((k) => !r.walkingAudits.some((a) => a.category === k));
   function choose(i: number) {
@@ -70,23 +80,35 @@ export function LifeCircle({
           </button>
         </div>
       </div>
+      {stopped.length > 0 && (
+        <Notice>
+          {r.dataSourceMode === 'demo' ? '示例练习' : '现场记录'}显示，去{stopped.join('、')}
+          的路线未走通。下方仅为模型估算，请优先改道或寻求协助。
+        </Notice>
+      )}
       <div className="mapandlist">
         <RouteMap r={r} index={index} select={select} open={open} />
         <div className="destinations">
           <div className="rowheading">
             <h3>常去的地方</h3>
             <div className="count" aria-live="polite">
+              {stopped.length > 0 ? '模型估算 ' : ''}
               <b>{within}</b> / {total} 处在 15 分钟内
             </div>
           </div>
           <div className="routes">
             {r.walkingAudits.map((a, i) => {
               const ok = a.isWithin15MinElderReal,
-                check = liftWarning(a);
+                check = liftWarning(a),
+                stoppedHere = record.walks?.[observationKey(a)]?.minutes === null;
               return (
                 <div
                   key={a.targetId}
-                  className={'route ' + (index === i ? 'chosen ' : '') + (!ok || check ? 'caution' : '')}
+                  className={
+                    'route ' +
+                    (index === i ? 'chosen ' : '') +
+                    (!ok || check || stoppedHere ? 'caution' : '')
+                  }
                 >
                   <button className="routepick" aria-pressed={index === i} onClick={() => choose(i)}>
                     <DestinationIcon category={a.category} />
@@ -99,8 +121,18 @@ export function LifeCircle({
                         <strong>{a.elderEquivalentMinutes}</strong> 分钟
                       </span>
                       <small>
-                        {check ? <TriangleAlert size={14} /> : ok ? <CircleCheck size={14} /> : null}
-                        {check ? '核实电梯' : ok ? `${a.walkingDistanceMeters} 米` : '超 15 分钟'}
+                        {check || stoppedHere ? (
+                          <TriangleAlert size={14} />
+                        ) : ok ? (
+                          <CircleCheck size={14} />
+                        ) : null}
+                        {stoppedHere
+                          ? '记录未走通'
+                          : check
+                            ? '核实电梯'
+                            : ok
+                              ? `${a.walkingDistanceMeters} 米`
+                              : '超 15 分钟'}
                       </small>
                     </span>
                   </button>
@@ -124,6 +156,7 @@ export function LifeCircle({
               ? '有高差提示的路线先核实电梯，再判断能否通行。'
               : '按单程估算，未计购物、休息和排队时间。'}
           </p>
+          <p className="fine resthint">{restSummary(r)}</p>
           {missing.length > 0 && (
             <p className="fine">
               未取得{missing.map((k) => poiLabels[k]).join('、')}的路线，不代表附近没有相关设施。
@@ -134,9 +167,18 @@ export function LifeCircle({
     </section>
   );
 }
-export function RouteDetails({ r, index, select, open, visit }: { visit: () => void } & Props) {
+export function RouteDetails({
+  r,
+  index,
+  select,
+  open,
+  visit,
+  record,
+  log,
+}: { visit: () => void; log: () => void } & Props) {
   const a = r.walkingAudits[index],
     live = r.dataSourceMode === 'live_amap';
+  const observed = record.walks?.[observationKey(a)];
   const [showSteps, show] = useState(false);
   return (
     <div className="modalbody details">
@@ -182,6 +224,12 @@ export function RouteDetails({ r, index, select, open, visit }: { visit: () => v
           ? '另加约 ' + a.barrierPenaltyMinutes + ' 分钟的障碍负担。'
           : '路径说明没有触发额外加时。'}
       </p>
+      {observed && (
+        <Notice>
+          {r.dataSourceMode === 'demo' ? '示例练习' : '个人记录'} · {observationText(observed)}
+        </Notice>
+      )}
+      <RestEstimate key={a.targetId} r={r} a={a} />
       {a.barriers.length > 0 ? (
         <ul className="barriers">
           {a.barriers.map((b, i) => (
@@ -223,9 +271,13 @@ export function RouteDetails({ r, index, select, open, visit }: { visit: () => v
           <CalendarCheck size={18} />
           现场核查
         </button>
+        <button className="secondary" onClick={log}>
+          <Footprints size={18} />
+          记实走用时
+        </button>
         <CopyButton
           label="复制路线提醒"
-          text={`${sourceText(r)}。从${r.queryAddress}到${a.targetName}，按${r.persona.name}每秒 ${r.persona.walkingSpeedMps} 米，去程约 ${a.walkingDistanceMeters} 米、${a.elderEquivalentMinutes} 分钟。${liftWarning(a) ? '先核实坡道和电梯。' : '请确认入口与路况。'}`}
+          text={`${sourceText(r)}。从${r.queryAddress}到${a.targetName}，按${r.persona.name}每秒 ${r.persona.walkingSpeedMps} 米，去程约 ${a.walkingDistanceMeters} 米、${a.elderEquivalentMinutes} 分钟。${observed ? observationText(observed) : ''}${liftWarning(a) ? '先核实坡道和电梯。' : '请确认入口与路况。'}`}
         />
       </div>
     </div>

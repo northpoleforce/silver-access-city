@@ -4,22 +4,33 @@ import { poiLabels, walkCategories } from '../../../shared/src/scoring';
 import { generateCompareMarkdownReport } from '../../../shared/src/reports';
 import type { EvaluationResult } from '../../../shared/src/types';
 import { download } from '../api';
-import { CopyButton, placeName, Source } from './Common';
+import { CopyButton, placeName, Source, Notice } from './Common';
 
 export function Compare({
   first,
+  blockedHere,
+  blockedThere,
   second,
   pick,
   swap,
   details,
 }: {
   first: EvaluationResult;
+  blockedHere: string[];
+  blockedThere: string[];
   second?: EvaluationResult;
   pick: (slot: 'left' | 'right') => void;
   swap: () => void;
   details: (r: EvaluationResult) => void;
 }) {
   const result = second ? compareResults(first, second) : undefined;
+  const alert = [
+    blockedHere.length ? 'A 的' + blockedHere.join('、') : '',
+    blockedThere.length ? 'B 的' + blockedThere.join('、') : '',
+  ]
+    .filter(Boolean)
+    .join('，');
+  const warning = alert ? alert + '路线曾记录为未走通。请先核实通行情况，模型得分未包含现场记录。' : '';
   function side(label: 'A' | 'B', r?: EvaluationResult) {
     return r ? (
       <div className="compareplace">
@@ -69,6 +80,7 @@ export function Compare({
         </p>
       ) : (
         <>
+          {warning && <Notice>{warning}</Notice>}
           <div className="verdict">
             <h3>{result.headlineInsight}</h3>
             {result.winner !== 'incomparable' && (
@@ -124,7 +136,7 @@ export function Compare({
           <div className="line">
             <button
               className="primary"
-              onClick={() => download('两地对比', generateCompareMarkdownReport(result))}
+              onClick={() => download('两地对比', generateCompareMarkdownReport(result, warning))}
             >
               <Download size={16} />
               下载对比报告
@@ -133,6 +145,7 @@ export function Compare({
               label="复制对比"
               text={[
                 sourceText(first),
+                warning,
                 `A · ${first.queryAddress}，B · ${second.queryAddress}。${first.persona.name} ${first.persona.walkingSpeedMps} 米/秒。`,
                 result.headlineInsight,
                 ...result.decisiveDiffs,

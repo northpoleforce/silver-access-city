@@ -17,7 +17,7 @@
     "benchmark": "tsx scripts/run-benchmark.ts",
     "scan": "tsx scripts/security-scan.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p client/tsconfig.json",
-    "lint": "eslint shared server mcp-server cli client/src scripts tests",
+    "lint": "eslint shared server mcp-server cli client/src client/tests scripts tests",
     "test": "vitest run",
     "verify:all": "npm run typecheck && npm run lint && npm run test && npm run benchmark && npm run scan && npm run build",
     "prebuild:server": "node --input-type=module -e \"import{rmSync}from 'node:fs';rmSync('dist/server',{recursive:true,force:true})\"",

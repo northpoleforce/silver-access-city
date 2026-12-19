@@ -12,6 +12,7 @@ import {
   Type,
 } from 'lucide-react';
 import { SENIOR_PERSONAS } from '../../shared/src/scoring';
+import { blocked } from '../../shared/src/fieldNotes';
 import { reprofile } from '../../shared/src/analysis';
 import type {
   AgentChatResponse,
@@ -214,8 +215,8 @@ function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; tog
     open('lookup');
   };
   const visit = () => go('visit');
-  const routeProps = { r, index, select, open: openRoute };
-  const visited = r.offlineChecklist.filter((row) => record[row.id]).length;
+  const routeProps = { r, index, select, open: openRoute, record };
+  const visited = r.offlineChecklist.filter((row) => record.checks?.[row.id]).length;
   function content(p: Panel): ReactNode {
     switch (p) {
       case 'left':
@@ -245,11 +246,34 @@ function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; tog
           />
         );
       case 'route':
-        return <RouteDetails {...routeProps} visit={visit} />;
+        return (
+          <RouteDetails
+            {...routeProps}
+            visit={visit}
+            log={() => {
+              visit();
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => {
+                  const section = document.getElementById('walk-log');
+                  section?.focus({ preventScroll: true });
+                  section?.scrollIntoView({ block: 'center' });
+                }),
+              );
+            }}
+          />
+        );
       case 'share':
         return <Share r={r} record={record} visit={visit} />;
       case 'chat':
-        return <Chat r={r} other={other} weights={weights} apply={applyAnswer} />;
+        return (
+          <Chat
+            r={r}
+            blockedRoutes={blocked(r, record)}
+            other={other}
+            weights={weights}
+            apply={applyAnswer}
+          />
+        );
       case 'grid':
         return <Grid r={r} />;
       case 'evidence':
@@ -390,6 +414,8 @@ function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; tog
           </>
         ) : page === 'compare' ? (
           <Compare
+            blockedHere={blocked(r, record)}
+            blockedThere={other ? blocked(other, history[visitKey(other)] ?? readVisit(other)) : []}
             first={r}
             second={other}
             pick={open}
@@ -411,6 +437,7 @@ function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; tog
           />
         ) : (
           <VisitList
+            index={index}
             key={visitKey(r)}
             r={r}
             record={record}

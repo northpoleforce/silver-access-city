@@ -1,0 +1,103 @@
+import { describe, it, expect } from 'vitest';
+import { demoForPreset } from '../shared/src/assessment.js';
+import { CITY_PRESETS } from '../shared/src/presets.js';
+import { reprofile } from '../shared/src/analysis.js';
+import {
+  blocked,
+  observationKey,
+  makeObservation,
+  readFieldNotes,
+  observations,
+  withRest,
+  restSummary,
+} from '../shared/src/fieldNotes.js';
+import { generateEvaluationMarkdownReport } from '../shared/src/reports.js';
+import { runCareAgent } from '../shared/src/careAgent.js';
+import { urgent, locationWarning } from '../shared/src/safety.js';
+
+const r = demoForPreset(CITY_PRESETS[0]);
+const visit = r.walkingAudits.find((a) => a.category === 'community_clinic')!;
+const key = observationKey(visit);
+describe('从路线到实地记录', () => {
+  it('休息会改变临界路线的结果，不能覆盖轮椅待核实', () => {
+    expect(withRest(r, visit, 0)).toMatchObject({ within: true, total: 14.1 });
+    expect(withRest(r, visit, 3)).toMatchObject({ within: false, total: 17.1 });
+    expect(restSummary(r)).toContain('3/5');
+    const wheelchair = reprofile(r, 'wheelchair_assisted', undefined, 2);
+    expect(withRest(wheelchair, { ...visit, accessStatus: 'verify_lift' }, 0)).toMatchObject({
+      within: false,
+      verify: true,
+    });
+  });
+  it('用户手填用时保留历史估算与当时步速，改动路线后不套用', () => {
+    const record = { walks: { [key]: makeObservation(r, visit, 16.5) } };
+    const faster = reprofile(r, 'active_elder');
+    const loaded = readFieldNotes(faster, JSON.stringify(record));
+    expect(loaded.walks?.[key]).toMatchObject({ reference: 14.1, speed: 0.65, minutes: 16.5 });
+    expect(observations(faster, loaded)[0]).toContain('多 2.4 分钟');
+    expect(observations(demoForPreset(CITY_PRESETS[1]), loaded)).toEqual([]);
+    expect(observationKey({ ...visit, walkingDistanceMeters: 876 })).not.toBe(key);
+  });
+  it('未走通优先提醒，保存、报告和用时试算互不污染', () => {
+    const record = { walks: { [key]: makeObservation(r, visit, null) } };
+    expect(blocked(r, record)).toEqual(['社区医疗']);
+    const report = generateEvaluationMarkdownReport(r, record);
+    expect(report).toContain('未走通');
+    expect(report).toContain('示例练习');
+    expect(report).not.toContain(visit.targetId);
+    expect(visit.isWithin15MinElderReal).toBe(true);
+  });
+  it('空、损坏、旧格式本机记录都能恢复页面', () => {
+    expect(readFieldNotes(r, null)).toEqual({});
+    expect(readFieldNotes(r, '{bad')).toEqual({});
+    expect(readFieldNotes(r, JSON.stringify({ walks: { [key]: { minutes: -1 } } })).walks).toEqual({});
+    expect(readFieldNotes(r, '{"entrance":{"answer":"issue"}}').checks?.entrance.answer).toBe('issue');
+    expect(() => makeObservation(r, visit, -1)).toThrow();
+    expect(() => makeObservation(r, visit, NaN)).toThrow();
+  });
+});
+describe('常用问法与口径', () => {
+  it.each([
+    ['买菜要多久？', 'route', '340 米'],
+    ['有哪些路需要核实电梯？', 'route', '台阶'],
+    ['看看天气，能出门吗？', 'weather', '天气示例'],
+    ['给家人写一条天气提醒', 'weather', '天气示例'],
+    ['路上歇 3 分钟呢？', 'route', '3/5'],
+    ['社区医疗休息5分钟要走多久', 'route', '19.1 分钟'],
+    ['走 450 米，有 1 座天桥', 'calculator', '17.5 分钟'],
+    ['走450米，没天桥没有台阶，休息三分钟', 'calculator', '14.5 分钟'],
+    ['走450米，经过两座天桥', 'calculator', '23.5 分钟'],
+    ['走 450 米，天桥自带台阶', 'calculator', '17.5 分钟'],
+    ['走 450 米，不用过天桥', 'calculator', '11.5 分钟'],
+    ['走50000米', 'general', '20000'],
+    ['这个小区适合养老吗', 'evaluate', '翠苑'],
+    ['要去社康中心', 'route', '社区医疗'],
+    ['帮我列一份现场核查清单', 'checklist', '台阶'],
+    ['对比这两个地点', 'compare', '仅按双方共同'],
+    ['对比桃源村和翠苑一区', 'general', '两地对比'],
+    ['我应该吃什么药', 'general', '咨询'],
+  ])('%s', async (message, intent, part) => {
+    const a = await runCareAgent({
+      message,
+      currentEvaluation: r,
+      comparisonTarget: demoForPreset(CITY_PRESETS[1]),
+    });
+    expect(a.intent).toBe(intent);
+    expect(a.reply).toContain(part);
+    if (a.intent === 'compare') {
+      expect(a.attachedComparison?.left.walkingAudits.length).toBe(4);
+      expect(a.selection?.left.walkingAudits.length).toBe(5);
+    }
+  });
+  it.each([
+    '妈妈突然半边身子无力',
+    '胸口有点不舒服',
+    '摔倒后爬不起来',
+    '叫个120',
+    '吸不上气',
+    '心脏病发作',
+  ])('紧急优先 %s', (message) => {
+    expect(urgent(message)).toBe(true);
+    expect(locationWarning(message)).toContain('120');
+  });
+});

@@ -361,7 +361,16 @@ export interface Visit {
   answer: 'pass' | 'issue';
   note?: string;
 }
-export type VisitRecord = Record<string, Visit>;
+export interface WalkObservation {
+  minutes: number | null; // null explicitly records a route that could not be completed.
+  reference: number;
+  speed: number;
+  recordedAt: string;
+}
+export interface VisitRecord {
+  checks?: Record<string, Visit>;
+  walks?: Record<string, WalkObservation>;
+}
 
 export type LookupProgress = {
   facilities: number;
