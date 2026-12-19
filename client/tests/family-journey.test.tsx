@@ -214,6 +214,23 @@ describe('家庭端完整旅程', () => {
     expect(dialog().queryByText('打开路线详情')).toBeNull();
     expect(network).not.toHaveBeenCalled();
   });
+  it('紧急提示会收起之前的路线与输入框，主动返回后开启全新咨询', async () => {
+    const user = open(true);
+    await user.click(button('护航助手'));
+    await user.click(dialog().getByRole('button', { name: '买菜要多久？' }));
+    await dialog().findByRole('button', { name: '打开路线详情' });
+    await user.type(dialog().getByRole('textbox'), '怎么联系救护车{Enter}');
+    expect(dialog().getByRole('alert').textContent).toContain('120');
+    expect(dialog().queryByRole('button', { name: '打开路线详情' })).toBeNull();
+    expect(dialog().queryByRole('textbox')).toBeNull();
+    expect(document.activeElement).toBe(dialog().getByRole('heading', { name: /紧急情况/ }));
+    await user.click(dialog().getByRole('button', { name: /重新咨询日常出行/ }));
+    expect(dialog().queryByRole('alert')).toBeNull();
+    expect(dialog().queryByText(/联系救护车/)).toBeNull();
+    await user.type(dialog().getByRole('textbox'), '歇三分钟呢？{Enter}');
+    expect(await dialog().findByText(/3\/5/)).toBeTruthy();
+    expect(network).not.toHaveBeenCalled();
+  });
   it('真实地点必须主动搜索，先在本机拦下房号，找不到时仍保留原来的示例标识', async () => {
     const user = open(true);
     const input = screen.getByRole('searchbox', { name: '搜索城市和小区' });

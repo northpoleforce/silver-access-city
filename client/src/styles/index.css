@@ -1260,13 +1260,25 @@ progress::-moz-progress-bar {
   display: block;
   margin-top: 0.5rem;
 }
-.bubble.urgent {
-  background: #fff0dd;
-  color: #81370f;
+.help-now {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1rem, 4vw, 1.6rem);
+  color: #702b12;
+  background: #fff6ea;
+  line-height: 1.7;
 }
-.bubble.urgent a {
-  margin-top: 0.6rem;
+.help-now h3 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.help-now a.primary {
   background: #8e341a;
+  min-height: 56px;
+  font-size: 1.25rem;
+}
+.help-now .secondary {
+  white-space: normal;
 }
 .mine {
   background: var(--pine);

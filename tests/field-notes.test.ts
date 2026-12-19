@@ -119,8 +119,29 @@ describe('常用问法与口径', () => {
     '突然说不清话',
     '老人流血止不住',
     '怎么叫都没反应',
-  ])('紧急优先 %s', (message) => {
+    '爸爸脑出血，能走去社区医院吗？',
+    '奶奶噎住了，社区医院还有多远？',
+    '如何联系救护车',
+    '120怎么打',
+    '急救电话是多少',
+    '快来救人',
+    '她突然抽风了',
+    '帮我拨幺二零',
+    '突然嘴角歪还能走450米去诊所吗',
+    '老人心脏骤停',
+    '脑梗死了能自己去社区医院吗',
+    'I CANNOT BREATHE',
+  ])('紧急优先 %s', async (message) => {
     expect(urgent(message)).toBe(true);
     expect(locationWarning(message)).toContain('120');
+    const answer = await runCareAgent({ currentEvaluation: r, message });
+    expect(answer.intent).toBe('emergency');
+    expect(answer.traces).toEqual([]);
+    expect(answer.suggestedFollowUps).toEqual([]);
+    expect(answer.routeTarget).toBeUndefined();
+    expect(answer.reply).not.toMatch(/单程|车程|分钟/);
+  });
+  it.each(['走120米', '人民路120号', '医院普通车程多久', '比较两个小区'])('普通提问 %s', (message) => {
+    expect(urgent(message)).toBe(false);
   });
 });

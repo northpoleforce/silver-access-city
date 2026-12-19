@@ -29,10 +29,39 @@ export function Chat({
   const [value, input] = useState('');
   const [pending, busy] = useState(false);
   const log = useRef<HTMLDivElement>(null);
+  const urgentHeading = useRef<HTMLHeadingElement>(null);
+  const inputField = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [turns, pending]);
   const latest = turns.at(-1)?.answer;
+  useEffect(() => {
+    if (latest?.intent === 'emergency') urgentHeading.current?.focus();
+  }, [latest]);
+  // Do not leave old route buttons active while someone is asking for help.
+  if (latest?.intent === 'emergency') {
+    return (
+      <div className="help-now">
+        <h3 ref={urgentHeading} tabIndex={-1}>
+          紧急情况请立即联系急救
+        </h3>
+        <a href="tel:120" className="primary">
+          <Phone size={20} aria-hidden="true" />
+          拨打 120
+        </a>
+        <p role="alert">{latest.reply}</p>
+        <button
+          className="secondary"
+          onClick={() => {
+            set([]);
+            requestAnimationFrame(() => inputField.current?.focus());
+          }}
+        >
+          结束提示，重新咨询日常出行
+        </button>
+      </div>
+    );
+  }
   const prompts = latest?.suggestedFollowUps ?? [
     '买菜要多久？',
     '有哪些路需要核实电梯？',
@@ -48,9 +77,8 @@ export function Chat({
     const next = turns.slice(-9);
     if (urgent(q)) {
       set([
-        ...next,
         {
-          message: q,
+          message: '',
           answer: {
             reply: emergencyMessage,
             intent: 'emergency',
@@ -102,16 +130,10 @@ export function Chat({
           <div key={i}>
             <p className="mine">{message}</p>
             {answer && (
-              <div className={'bubble ' + (answer.intent === 'emergency' ? 'urgent' : '')}>
+              <div className="bubble">
                 <Bot size={22} />
                 <div>
                   <p>{answer.reply}</p>
-                  {answer.intent === 'emergency' && (
-                    <a href="tel:120" className="primary">
-                      <Phone size={18} />
-                      拨打 120
-                    </a>
-                  )}
                   {(answer.attachedComparison ||
                     answer.attachedEvaluation ||
                     answer.attachedGrid ||
@@ -186,6 +208,7 @@ export function Chat({
         }}
       >
         <input
+          ref={inputField}
           aria-label="向护航助手提问"
           maxLength={500}
           value={value}
