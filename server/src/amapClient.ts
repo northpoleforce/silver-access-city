@@ -1,421 +1,336 @@
-import type { GeoPoint } from '../../shared/src/types.js';
+import type { GeoPoint, PlaceCandidate } from '../../shared/src/types.js';
 import type { RawAmapWalkingStep } from '../../shared/src/barrierParser.js';
 import type { RawWeatherInput } from '../../shared/src/weatherGuard.js';
-import { auditLogger } from './auditLogger.js';
+import { AuditLogger } from './auditLogger.js';
+import { ServiceError, amapError } from './errors.js';
 
-const AMAP_BASE = 'https://restapi.amap.com';
-
-export interface GeocodeResult {
+const BASE = 'https://restapi.amap.com';
+const str = (x: unknown) =>
+  Array.isArray(x)
+    ? x.filter((v) => typeof v === 'string').join(' ')
+    : typeof x === 'string'
+      ? x.trim()
+      : '';
+function num(value: unknown): number {
+  return (typeof value === 'string' && value.trim()) || typeof value === 'number' ? Number(value) : NaN;
+}
+function coordinates(value: unknown): GeoPoint | undefined {
+  const parts = str(value).split(',');
+  const [lng, lat] = parts.map(num);
+  if (
+    parts.length !== 2 ||
+    !Number.isFinite(lng) ||
+    !Number.isFinite(lat) ||
+    Math.abs(lng) > 180 ||
+    Math.abs(lat) > 90 ||
+    !lng ||
+    !lat
+  )
+    return;
+  return { lng, lat };
+}
+export const position = (p: GeoPoint) => `${p.lng.toFixed(6)},${p.lat.toFixed(6)}`;
+export interface Anchor {
+  name: string;
   formattedAddress: string;
   city: string;
   district: string;
   adcode: string;
   location: GeoPoint;
-  logId: string;
 }
-
+export interface Candidate extends Anchor {
+  kind: PlaceCandidate['kind'];
+  address: string;
+}
 export interface AmapPoiRaw {
   id: string;
   name: string;
-  type: string;
   address: string;
+  type: string;
   location: GeoPoint;
-  distance: number;
-  tel?: string;
 }
+type Row = Record<string, unknown>;
+type MapResponse = {
+  info?: string;
+  infocode?: string;
+  status?: string;
+  tips?: Row[];
+  geocodes?: Row[];
+  pois?: Row[];
+  lives?: Row[];
+  forecasts?: (Row & { casts?: Row[] })[];
+  route?: { paths?: (Row & { steps?: RawAmapWalkingStep[]; cost?: Row })[] };
+};
+const nextSlot = new Map<string, number>();
+let budgetDate = '',
+  calls = 0;
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export interface AmapWalkingRouteRaw {
-  distanceMeters: number;
-  durationSec: number;
-  steps: RawAmapWalkingStep[];
-  logId: string;
-}
-
-export interface AmapDrivingRouteRaw {
-  distanceMeters: number;
-  durationSec: number;
-  trafficLights: number;
-  alternativeRouteCount: number;
-  congestionRatio: number;
-  polylineStr: string;
-  logId: string;
-}
-
-export class AmapWebClient {
-  private readonly apiKey: string;
-
-  constructor(apiKey: string) {
-    this.apiKey = apiKey.trim();
+async function admit(endpoint: string) {
+  if (process.env.NODE_ENV === 'test') return;
+  const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+  if (today !== budgetDate) {
+    calls = 0;
+    budgetDate = today;
   }
-
-  get isConfigured(): boolean {
+  const cap = Number(process.env.AMAP_DAILY_LIMIT || 1500);
+  const now = Date.now();
+  const slot = Math.max(nextSlot.get(endpoint) ?? 0, nextSlot.get('all') ?? 0, now);
+  if (!Number.isFinite(cap) || calls >= cap || slot - now > 13000) throw amapError('10003');
+  calls++;
+  nextSlot.set(endpoint, slot + 365);
+  nextSlot.set('all', slot + 265);
+  if (slot > now) await wait(slot - now);
+}
+export class AmapWebClient {
+  readonly audit = new AuditLogger();
+  constructor(private readonly apiKey = (process.env.AMAP_WEB_KEY || '').trim()) {}
+  get isConfigured() {
     return this.apiKey.length >= 16;
   }
-
-  private async requestJson<T>(
+  private async request(
     endpoint: string,
-    toolName: string,
+    tool: string,
     params: Record<string, string | number>,
-  ): Promise<{ data: T; logId: string }> {
-    const qs = new URLSearchParams();
-    qs.set('key', this.apiKey);
-    for (const [k, v] of Object.entries(params)) {
-      if (v !== '' && v !== undefined && v !== null) {
-        qs.set(k, String(v));
-      }
-    }
-
-    const url = `${AMAP_BASE}${endpoint}?${qs.toString()}`;
+    image = false,
+    retry = true,
+  ): Promise<{ json: MapResponse; bytes?: Uint8Array }> {
+    if (!this.isConfigured) throw amapError('10001');
+    const url = new URL(BASE + endpoint);
+    url.searchParams.set('key', this.apiKey);
+    for (const [key, value] of Object.entries(params))
+      if (value !== '') url.searchParams.set(key, String(value));
+    await admit(endpoint);
     const start = Date.now();
+    let summary = '请求失败';
     try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 9000);
-      const res = await fetch(url, { signal: controller.signal });
-      clearTimeout(timeout);
-
-      const latencyMs = Date.now() - start;
+      const res = await fetch(url, { signal: AbortSignal.timeout(6500), redirect: 'error' });
       if (!res.ok) {
-        const log = auditLogger.record({
-          endpoint,
-          toolName,
-          mode: 'live_amap',
-          params,
-          status: 'error',
-          latencyMs,
-          resultCount: 0,
-          summary: `HTTP ${res.status}`,
-        });
-        throw new Error(`Amap HTTP ${res.status} (${log.id})`);
+        summary = `HTTP ${res.status}`;
+        throw amapError(res.status === 429 ? '10003' : undefined);
       }
-
-      const json = (await res.json()) as Record<string, unknown>;
-      const ok = json.status === '1';
-      const resultCount = this.inferCount(json);
-      const log = auditLogger.record({
-        endpoint,
-        toolName,
-        mode: 'live_amap',
-        params,
-        status: ok ? 'ok' : 'error',
-        latencyMs,
-        resultCount,
-        summary: ok
-          ? `成功返回 ${resultCount} 条空间数据`
-          : `高德业务错误: ${String(json.info || 'UNKNOWN')} (${String(json.infocode || '')})`,
-      });
-
-      if (!ok) {
-        throw new Error(`Amap error: ${String(json.info)} (${String(json.infocode)})`);
+      if (image && res.headers.get('content-type')?.startsWith('image/png')) {
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        if (!bytes.length || bytes.length > 4_000_000) throw amapError();
+        this.audit.record(endpoint, tool, params, start, 'ok', 1, '静态地图');
+        return { json: {}, bytes };
       }
-
-      return { data: json as T, logId: log.id };
-    } catch (err) {
-      const latencyMs = Date.now() - start;
-      if (!(err instanceof Error && err.message.startsWith('Amap '))) {
-        auditLogger.record({
-          endpoint,
-          toolName,
-          mode: 'live_amap',
-          params,
-          status: 'error',
-          latencyMs,
-          resultCount: 0,
-          summary: err instanceof Error ? err.message : '网络请求失败',
-        });
+      const json = (await res.json()) as MapResponse;
+      if (json.status !== '1') {
+        const code = String(json.infocode ?? '');
+        summary = /^\d{5}$/.test(code) ? `高德返回 ${code}` : '接口未成功';
+        throw amapError(code);
       }
-      throw err;
+      const rows =
+        json.tips ??
+        json.geocodes ??
+        json.pois ??
+        json.lives ??
+        json.forecasts ??
+        json.route?.paths ??
+        [];
+      const count = Array.isArray(rows) ? rows.length : 0;
+      this.audit.record(endpoint, tool, params, start, 'ok', count, `返回 ${count} 项`);
+      return { json };
+    } catch (error) {
+      if (error instanceof Error && error.name === 'TimeoutError') summary = '请求超时';
+      this.audit.record(endpoint, tool, params, start, 'error', 0, summary);
+      if (retry && /10021|10019|10020|10004|10044/.test(summary)) {
+        await wait(450);
+        return this.request(endpoint, tool, params, image, false);
+      }
+      throw error instanceof ServiceError ? error : amapError();
     }
   }
-
-  private inferCount(json: Record<string, unknown>): number {
-    if (Array.isArray(json.geocodes)) return json.geocodes.length;
-    if (Array.isArray(json.pois)) return json.pois.length;
-    if (Array.isArray(json.lives)) return json.lives.length;
-    if (Array.isArray(json.forecasts)) return json.forecasts.length;
-    if (Array.isArray(json.tips)) return json.tips.length;
-    const route = json.route as Record<string, unknown> | undefined;
-    if (route && Array.isArray(route.paths)) return route.paths.length;
-    return 1;
-  }
-
-  async geocode(address: string, city?: string): Promise<GeocodeResult> {
-    interface GeoResp {
-      geocodes?: Array<{
-        formatted_address: string;
-        city: string | string[];
-        province: string;
-        district: string | string[];
-        adcode: string;
-        location: string;
-      }>;
-    }
-
-    const { data, logId } = await this.requestJson<GeoResp>(
-      '/v3/geocode/geo',
-      'maps_geo',
-      city ? { address, city } : { address },
-    );
-
-    const first = data.geocodes?.[0];
-    if (!first || !first.location) {
-      throw new Error(`未能解析地址「${address}」，请补充城市或具体小区名称`);
-    }
-    const [lngStr, latStr] = first.location.split(',');
-    const cityStr = Array.isArray(first.city)
-      ? first.city[0] || first.province
-      : first.city || first.province;
-    const districtStr = Array.isArray(first.district)
-      ? first.district[0] || ''
-      : first.district || '';
-
+  async geocode(address: string, city = ''): Promise<Anchor> {
+    const { json } = await this.request('/v3/geocode/geo', '地址解析', { address, city });
+    const first = json.geocodes?.[0];
+    const location = coordinates(first?.location);
+    const actual = str(first?.city) || str(first?.province);
+    if (
+      !first ||
+      !location ||
+      !actual ||
+      !/^\d{6}$/.test(str(first.adcode)) ||
+      json.geocodes?.length !== 1 ||
+      /国家|省份|城市|区县|乡镇|街道|道路|公交地铁站点|未知/.test(str(first.level)) ||
+      (city && actual.replace(/市$/, '') !== city.replace(/市$/, ''))
+    )
+      throw new ServiceError(
+        '地址不够精确或存在同名地点。请在网页选择具体小区或出入口。',
+        422,
+        'AMBIGUOUS',
+      );
     return {
-      formattedAddress: first.formatted_address || address,
-      city: cityStr,
-      district: districtStr,
-      adcode: first.adcode || '110000',
-      location: { lng: Number(lngStr), lat: Number(latStr) },
-      logId,
+      name: address,
+      formattedAddress: str(first.formatted_address) || address,
+      city: actual,
+      district: str(first.district),
+      adcode: str(first.adcode),
+      location,
     };
   }
-
-  async searchAround(params: {
-    location: GeoPoint;
-    keywords?: string;
-    types?: string;
-    radius: number;
-    offset?: number;
-  }): Promise<{ pois: AmapPoiRaw[]; logId: string }> {
-    interface AroundResp {
-      pois?: Array<{
-        id: string;
-        name: string;
-        type: string;
-        address: string | string[];
-        location: string;
-        distance: string;
-        tel: string | string[];
-      }>;
-    }
-
-    const reqParams: Record<string, string | number> = {
-      location: `${params.location.lng},${params.location.lat}`,
-      radius: params.radius,
-      offset: params.offset ?? 10,
+  async inputTips(keywords: string, city = ''): Promise<Candidate[]> {
+    const { json } = await this.request('/v3/assistant/inputtips', '地点候选', {
+      keywords,
+      city,
+      citylimit: city ? 'true' : 'false',
+    });
+    return (json.tips ?? [])
+      .flatMap((t) => {
+        const location = coordinates(t.location),
+          name = str(t.name),
+          adcode = str(t.adcode);
+        if (!location || !name || !/^\d{6}$/.test(adcode)) return [];
+        const region = str(t.district),
+          address = str(t.address),
+          type = str(t.typecode);
+        const match = region.match(/^(?:.*?(?:省|自治区))?([^省市]+?市)(.*)$/);
+        const kind = type.startsWith('1203')
+          ? '住宅'
+          : type.startsWith('99')
+            ? '出入口'
+            : type.startsWith('15')
+              ? '交通站点'
+              : type.startsWith('09')
+                ? '医疗'
+                : '地点';
+        return [
+          {
+            name,
+            address,
+            city: match?.[1] || city || region,
+            district: match?.[2] || '',
+            formattedAddress: region + address,
+            location,
+            adcode,
+            kind,
+          },
+        ];
+      })
+      .slice(0, 8);
+  }
+  async searchAround(
+    center: GeoPoint,
+    keywords: string,
+    types: string,
+    radius: number,
+    category: string,
+  ): Promise<AmapPoiRaw[]> {
+    const { json } = await this.request('/v3/place/around', category, {
+      location: position(center),
+      keywords,
+      types,
+      radius,
+      offset: 12,
       sortrule: 'distance',
       extensions: 'base',
-    };
-    if (params.keywords) reqParams.keywords = params.keywords;
-    if (params.types) reqParams.types = params.types;
-
-    const { data, logId } = await this.requestJson<AroundResp>(
-      '/v3/place/around',
-      'maps_around_search',
-      reqParams,
-    );
-
-    const pois: AmapPoiRaw[] = (data.pois || [])
-      .map((p) => {
-        const [lngStr, latStr] = (p.location || '').split(',');
-        const lng = Number(lngStr);
-        const lat = Number(latStr);
-        if (!Number.isFinite(lng) || !Number.isFinite(lat)) return null;
-        return {
-          id: p.id || `${p.name}-${lng}`,
-          name: p.name,
-          type: p.type || '',
-          address: Array.isArray(p.address) ? p.address.join('') : p.address || '',
-          location: { lng, lat },
-          distance: Number(p.distance) || 0,
-          tel: Array.isArray(p.tel) ? p.tel[0] : p.tel || undefined,
-        };
-      })
-      .filter((x): x is NonNullable<typeof x> => x !== null);
-
-    return { pois, logId };
+    });
+    return (json.pois ?? []).flatMap((p) => {
+      const location = coordinates(p.location),
+        name = str(p.name);
+      return !location || !name
+        ? []
+        : [
+            {
+              id: str(p.id) || position(location),
+              name,
+              address: str(p.address),
+              location,
+              type: str(p.type),
+            },
+          ];
+    });
   }
-
-  async walkingRoute(origin: GeoPoint, destination: GeoPoint): Promise<AmapWalkingRouteRaw> {
-    interface WalkResp {
-      route?: {
-        paths?: Array<{
-          distance: string;
-          duration: string;
-          steps?: RawAmapWalkingStep[];
-        }>;
-      };
-    }
-
-    const { data, logId } = await this.requestJson<WalkResp>(
-      '/v3/direction/walking',
-      'maps_direction_walking',
-      {
-        origin: `${origin.lng},${origin.lat}`,
-        destination: `${destination.lng},${destination.lat}`,
-      },
-    );
-
-    const path = data.route?.paths?.[0];
-    if (!path) {
-      throw new Error('高德步行路径规划未返回可行路径');
-    }
-
-    return {
-      distanceMeters: Number(path.distance) || 0,
-      durationSec: Number(path.duration) || 0,
-      steps: path.steps || [],
-      logId,
-    };
+  async walkingRoute(origin: GeoPoint, destination: GeoPoint) {
+    const { json } = await this.request('/v3/direction/walking', '步行规划', {
+      origin: position(origin),
+      destination: position(destination),
+    });
+    const path = json.route?.paths?.[0];
+    const distanceMeters = num(path?.distance),
+      durationSec = num(path?.duration);
+    if (
+      !path ||
+      !(distanceMeters > 0 && distanceMeters < 100000 && durationSec > 0 && durationSec < 86400)
+    )
+      throw new ServiceError('未取得完整步行路线。');
+    return { distanceMeters, durationSec, steps: Array.isArray(path.steps) ? path.steps : [] };
   }
-
-  async drivingRoute(origin: GeoPoint, destination: GeoPoint): Promise<AmapDrivingRouteRaw> {
-    interface DriveV5Resp {
-      route?: {
-        paths?: Array<{
-          distance: string;
-          cost?: {
-            duration?: string;
-            traffic_lights?: string;
-          };
-          steps?: Array<{
-            polyline?: string;
-            tmcs?: Array<{ tmc_status?: string; tmc_distance?: string }>;
-          }>;
-        }>;
-      };
-    }
-
-    const { data, logId } = await this.requestJson<DriveV5Resp>(
-      '/v5/direction/driving',
-      'maps_direction_driving_v5',
-      {
-        origin: `${origin.lng},${origin.lat}`,
-        destination: `${destination.lng},${destination.lat}`,
-        strategy: 32,
-        show_fields: 'cost,polyline,tmcs',
-      },
-    );
-
-    const paths = data.route?.paths || [];
-    const primary = paths[0];
-    if (!primary) {
-      throw new Error('高德驾车路径规划未返回可行路径');
-    }
-
-    const distanceMeters = Number(primary.distance) || 0;
-    const durationSec = Number(primary.cost?.duration) || Math.round(distanceMeters / 7);
-    const trafficLights = Number(primary.cost?.traffic_lights) || 5;
-
-    let congestedMeters = 0;
-    let totalTmcMeters = 0;
-    const polyParts: string[] = [];
-    for (const st of primary.steps || []) {
-      if (st.polyline) polyParts.push(st.polyline);
-      for (const tmc of st.tmcs || []) {
-        const d = Number(tmc.tmc_distance) || 0;
-        totalTmcMeters += d;
-        if (tmc.tmc_status && /拥堵|缓行|严重拥堵/.test(tmc.tmc_status)) {
-          congestedMeters += d;
-        }
-      }
-    }
-
-    const congestionShare = totalTmcMeters > 0 ? congestedMeters / totalTmcMeters : 0.25;
-    const congestionRatio = Number((1.35 + congestionShare * 0.85).toFixed(2));
-
+  async drivingRoute(origin: GeoPoint, destination: GeoPoint) {
+    const { json } = await this.request('/v5/direction/driving', '驾车规划', {
+      origin: position(origin),
+      destination: position(destination),
+      strategy: 32,
+      show_fields: 'cost',
+    });
+    const paths = json.route?.paths ?? [],
+      first = paths[0];
+    const distanceMeters = num(first?.distance),
+      durationSec = num(first?.cost?.duration);
+    if (!(durationSec > 0 && durationSec < 86400 && distanceMeters > 0 && distanceMeters < 500000))
+      throw new ServiceError('未取得完整驾车时间。');
     return {
       distanceMeters,
       durationSec,
-      trafficLights,
-      alternativeRouteCount: Math.max(1, paths.length),
-      congestionRatio,
-      polylineStr: polyParts.join(';'),
-      logId,
+      alternativeRouteCount: paths.length,
+      trafficLights: num(first.cost?.traffic_lights),
     };
   }
-
-  async weather(adcode: string, cityFallback: string): Promise<{ weather: RawWeatherInput; logIds: string[] }> {
-    interface LiveWeatherResp {
-      lives?: Array<{
-        city: string;
-        adcode: string;
-        weather: string;
-        temperature: string;
-        humidity: string;
-        winddirection: string;
-        windpower: string;
-        reporttime: string;
-      }>;
-    }
-
-    interface ForecastWeatherResp {
-      forecasts?: Array<{
-        city: string;
-        adcode: string;
-        reporttime: string;
-        casts?: Array<{
-          date: string;
-          week: string;
-          dayweather: string;
-          nightweather: string;
-          daytemp: string;
-          nighttemp: string;
-          daypower: string;
-        }>;
-      }>;
-    }
-
-    const [liveRes, castRes] = await Promise.all([
-      this.requestJson<LiveWeatherResp>('/v3/weather/weatherInfo', 'maps_weather_live', {
-        city: adcode,
-        extensions: 'base',
-      }),
-      this.requestJson<ForecastWeatherResp>('/v3/weather/weatherInfo', 'maps_weather_forecast', {
-        city: adcode,
-        extensions: 'all',
-      }),
+  async weather(adcode: string, city: string): Promise<RawWeatherInput> {
+    const endpoint = '/v3/weather/weatherInfo';
+    const [liveResult, castResult] = await Promise.allSettled([
+      this.request(endpoint, '天气实况', { city: adcode, extensions: 'base' }),
+      this.request(endpoint, '天气预报', { city: adcode, extensions: 'all' }),
     ]);
-
-    const live = liveRes.data.lives?.[0];
-    const castWrap = castRes.data.forecasts?.[0];
-    const casts = castWrap?.casts || [];
-
+    const live = liveResult.status === 'fulfilled' ? liveResult.value.json.lives?.[0] : undefined;
+    const casts =
+      castResult.status === 'fulfilled' ? (castResult.value.json.forecasts?.[0]?.casts ?? []) : [];
+    if (
+      !live ||
+      !str(live.weather) ||
+      !str(live.reporttime) ||
+      !Number.isFinite(num(live.temperature)) ||
+      !Number.isFinite(num(live.humidity)) ||
+      !str(live.windpower)
+    )
+      throw new ServiceError('当前天气信息不完整。');
     return {
-      logIds: [liveRes.logId, castRes.logId],
-      weather: {
-        city: live?.city || castWrap?.city || cityFallback,
-        adcode: live?.adcode || adcode,
-        reportTime: live?.reporttime || new Date().toISOString(),
-        liveWeather: live?.weather || casts[0]?.dayweather || '晴',
-        liveTemp: Number(live?.temperature) || Number(casts[0]?.daytemp) || 12,
-        humidity: Number(live?.humidity) || 55,
-        windDirection: live?.winddirection || '东北',
-        windPower: live?.windpower || '2',
-        forecasts: casts.map((c) => ({
-          date: c.date,
-          week: c.week,
-          dayWeather: c.dayweather,
-          nightWeather: c.nightweather,
-          dayTemp: Number(c.daytemp) || 15,
-          nightTemp: Number(c.nighttemp) || 5,
-          dayWindPower: c.daypower || '2',
+      city: str(live.city) || city,
+      adcode,
+      reportTime: str(live.reporttime),
+      liveWeather: str(live.weather),
+      liveTemp: num(live.temperature),
+      humidity: num(live.humidity),
+      windDirection: str(live.winddirection),
+      windPower: str(live.windpower),
+      forecasts: casts
+        .filter(
+          (c) => str(c.date) && Number.isFinite(num(c.daytemp)) && Number.isFinite(num(c.nighttemp)),
+        )
+        .map((c) => ({
+          date: str(c.date),
+          week: str(c.week),
+          dayWeather: str(c.dayweather),
+          nightWeather: str(c.nightweather),
+          dayTemp: num(c.daytemp),
+          nightTemp: num(c.nighttemp),
+          dayWindPower: str(c.daypower),
         })),
-      },
     };
   }
-
-  async inputTips(keywords: string, city?: string): Promise<Array<{ name: string; district: string; address: string }>> {
-    interface TipsResp {
-      tips?: Array<{ name: string; district: string; address: string | string[] }>;
+  async staticMap(origin: GeoPoint, target: GeoPoint, points: GeoPoint[]) {
+    // Draw only the selected provider path. The vendor fits all markers and retains its attribution.
+    const markers = `mid,0x126752,A:${position(origin)}|mid,0xAE491D,B:${position(target)}`;
+    const params: Record<string, string | number> = { size: '650*440', scale: 2, markers };
+    if (points.length > 1) {
+      const sparse = points.filter(
+        (_, i) => i % Math.ceil(points.length / 125) === 0 || i === points.length - 1,
+      );
+      params.paths = '6,0x08795B,1,,:' + sparse.map(position).join(';');
     }
-    const { data } = await this.requestJson<TipsResp>(
-      '/v3/assistant/inputtips',
-      'maps_inputtips',
-      city ? { keywords, city } : { keywords },
-    );
-    return (data.tips || []).slice(0, 8).map((t) => ({
-      name: t.name,
-      district: t.district || '',
-      address: Array.isArray(t.address) ? t.address.join('') : t.address || '',
-    }));
+    const { bytes } = await this.request('/v3/staticmap', '高德静态地图', params, true);
+    if (!bytes) throw amapError();
+    return bytes;
   }
 }

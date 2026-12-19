@@ -1,8 +1,7 @@
 {
-  "generatedAt": "2026-12-18T17:55:35.300Z",
+  "source": "demo",
   "results": [
     {
-      "generatedAt": "2026-12-18T17:55:35.300Z",
       "personaId": "active_elder",
       "totalRoutesEvaluated": 35,
       "citiesCovered": [
@@ -16,12 +15,15 @@
         "西安市"
       ],
       "straightPassCount": 35,
-      "elderRealPassCount": 23,
       "misjudgedCount": 12,
-      "falsePositiveRatePct": 34.3,
+      "elderRealPassCount": 23,
+      "sameSpeedPassCount": 34,
+      "sameSpeedGapCount": 11,
+      "routeOnlyPassCount": 24,
+      "disagreementPct": 34.3,
       "avgDetourRatio": 1.38,
-      "avgErrorMinutes": 7.8,
-      "maxErrorMinutes": 22.9,
+      "avgErrorMinutes": 4.7,
+      "maxErrorMinutes": 14.9,
       "overpassInvolvedPct": 20,
       "cases": [
         {
@@ -35,12 +37,15 @@
           "detourRatio": 1.22,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 3.7,
+          "straightMinutesAssumed": 5.1,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 6.3,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 6.3,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 2.6
+          "errorMinutes": 1.2
         },
         {
           "caseId": "hz-cuiyuan:hz1-p1",
@@ -53,12 +58,15 @@
           "detourRatio": 1.23,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 3.4,
+          "straightMinutesAssumed": 4.7,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 5.7,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 5.7,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 2.3
+          "errorMinutes": 1
         },
         {
           "caseId": "hz-cuiyuan:hz1-c1",
@@ -71,12 +79,15 @@
           "detourRatio": 1.23,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 5.6,
+          "straightMinutesAssumed": 7.8,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 9.6,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 10.4,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 4.8
+          "errorMinutes": 2.6
         },
         {
           "caseId": "hz-cuiyuan:hz1-e1",
@@ -89,12 +100,15 @@
           "detourRatio": 1.32,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 1.7,
+          "straightMinutesAssumed": 2.3,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 3.1,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 3.1,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 1.4
+          "errorMinutes": 0.8
         },
         {
           "caseId": "hz-cuiyuan:hz1-pk1",
@@ -107,12 +121,15 @@
           "detourRatio": 1.22,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 6.4,
+          "straightMinutesAssumed": 8.9,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 10.9,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 10.9,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 4.5
+          "errorMinutes": 2
         },
         {
           "caseId": "hz-liangzhu:hz2-m1",
@@ -125,12 +142,15 @@
           "detourRatio": 1.62,
           "overpassCount": 1,
           "underpassCount": 0,
-          "straightMinutesAssumed": 9.7,
-          "elderEquivalentMinutes": 29.6,
+          "straightMinutesAssumed": 13.5,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 21.9,
+          "frictionMinutes": 5.5,
+          "elderEquivalentMinutes": 27.4,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 19.9
+          "errorMinutes": 13.9
         },
         {
           "caseId": "hz-liangzhu:hz2-p1",
@@ -143,12 +163,15 @@
           "detourRatio": 1.67,
           "overpassCount": 1,
           "underpassCount": 0,
-          "straightMinutesAssumed": 8.4,
-          "elderEquivalentMinutes": 26.4,
+          "straightMinutesAssumed": 11.6,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 19.4,
+          "frictionMinutes": 3.5,
+          "elderEquivalentMinutes": 22.9,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 18
+          "errorMinutes": 11.3
         },
         {
           "caseId": "hz-liangzhu:hz2-c1",
@@ -161,12 +184,15 @@
           "detourRatio": 1.5,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 8.2,
+          "straightMinutesAssumed": 11.3,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 17,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 17.8,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 9.6
+          "errorMinutes": 6.5
         },
         {
           "caseId": "hz-liangzhu:hz2-pk1",
@@ -179,12 +205,15 @@
           "detourRatio": 1.23,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 5.2,
+          "straightMinutesAssumed": 7.2,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 8.9,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 8.9,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 3.7
+          "errorMinutes": 1.7
         },
         {
           "caseId": "bj-fangzhuang:bj1-m1",
@@ -197,12 +226,15 @@
           "detourRatio": 1.3,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4,
+          "straightMinutesAssumed": 5.5,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 7.2,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 7.2,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 3.2
+          "errorMinutes": 1.7
         },
         {
           "caseId": "bj-fangzhuang:bj1-p1",
@@ -215,12 +247,15 @@
           "detourRatio": 1.36,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.2,
+          "straightMinutesAssumed": 5.9,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 8,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 8.8,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 4.6
+          "errorMinutes": 2.9
         },
         {
           "caseId": "bj-fangzhuang:bj1-c1",
@@ -233,12 +268,15 @@
           "detourRatio": 1.33,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 7.4,
+          "straightMinutesAssumed": 10.3,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 13.7,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 14.5,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 7.1
+          "errorMinutes": 4.2
         },
         {
           "caseId": "bj-fangzhuang:bj1-pk1",
@@ -251,12 +289,15 @@
           "detourRatio": 1.22,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 7.5,
+          "straightMinutesAssumed": 10.4,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 12.6,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 12.6,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 5.1
+          "errorMinutes": 2.2
         },
         {
           "caseId": "bj-wangjing:bj2-m1",
@@ -269,12 +310,15 @@
           "detourRatio": 1.88,
           "overpassCount": 1,
           "underpassCount": 0,
-          "straightMinutesAssumed": 9.4,
-          "elderEquivalentMinutes": 29.9,
+          "straightMinutesAssumed": 13,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 24.4,
+          "frictionMinutes": 3.5,
+          "elderEquivalentMinutes": 27.9,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 20.5
+          "errorMinutes": 14.9
         },
         {
           "caseId": "bj-wangjing:bj2-p1",
@@ -287,12 +331,15 @@
           "detourRatio": 1.75,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 6.8,
-          "elderEquivalentMinutes": 20.3,
+          "straightMinutesAssumed": 9.4,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 16.5,
+          "frictionMinutes": 2.2,
+          "elderEquivalentMinutes": 18.7,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 13.5
+          "errorMinutes": 9.3
         },
         {
           "caseId": "bj-wangjing:bj2-pk1",
@@ -305,12 +352,15 @@
           "detourRatio": 2.06,
           "overpassCount": 0,
           "underpassCount": 1,
-          "straightMinutesAssumed": 8,
-          "elderEquivalentMinutes": 30.9,
+          "straightMinutesAssumed": 11.1,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 23,
+          "frictionMinutes": 3,
+          "elderEquivalentMinutes": 26,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 22.9
+          "errorMinutes": 14.9
         },
         {
           "caseId": "cd-yulin:cd1-m1",
@@ -323,12 +373,15 @@
           "detourRatio": 1.18,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 2.9,
+          "straightMinutesAssumed": 4.1,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 4.8,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 4.8,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 1.9
+          "errorMinutes": 0.7
         },
         {
           "caseId": "cd-yulin:cd1-p1",
@@ -341,12 +394,15 @@
           "detourRatio": 1.18,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 2.8,
+          "straightMinutesAssumed": 3.9,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 4.5,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 4.5,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 1.7
+          "errorMinutes": 0.6
         },
         {
           "caseId": "cd-yulin:cd1-c1",
@@ -359,12 +415,15 @@
           "detourRatio": 1.15,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 5.1,
+          "straightMinutesAssumed": 7.1,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 8.1,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 8.1,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 3
+          "errorMinutes": 1
         },
         {
           "caseId": "cd-yulin:cd1-pk1",
@@ -377,12 +436,15 @@
           "detourRatio": 1.17,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.3,
+          "straightMinutesAssumed": 5.9,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 6.9,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 6.9,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 2.6
+          "errorMinutes": 1
         },
         {
           "caseId": "gz-dongshankou:gz1-m1",
@@ -395,12 +457,15 @@
           "detourRatio": 1.27,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.3,
+          "straightMinutesAssumed": 6,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 7.6,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 7.6,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 3.3
+          "errorMinutes": 1.6
         },
         {
           "caseId": "gz-dongshankou:gz1-p1",
@@ -413,12 +478,15 @@
           "detourRatio": 1.23,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.1,
+          "straightMinutesAssumed": 5.7,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 7,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 7,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 2.9
+          "errorMinutes": 1.3
         },
         {
           "caseId": "gz-dongshankou:gz1-pk1",
@@ -431,12 +499,15 @@
           "detourRatio": 1.2,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 9.1,
+          "straightMinutesAssumed": 12.6,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 15.2,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 16,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 6.9
+          "errorMinutes": 3.4
         },
         {
           "caseId": "wh-guanggu:wh1-m1",
@@ -449,12 +520,15 @@
           "detourRatio": 1.96,
           "overpassCount": 1,
           "underpassCount": 0,
-          "straightMinutesAssumed": 5.3,
-          "elderEquivalentMinutes": 24.6,
+          "straightMinutesAssumed": 7.4,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 14.4,
+          "frictionMinutes": 3.5,
+          "elderEquivalentMinutes": 17.9,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 19.3
+          "errorMinutes": 10.5
         },
         {
           "caseId": "wh-guanggu:wh1-p1",
@@ -467,12 +541,15 @@
           "detourRatio": 1.39,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.7,
+          "straightMinutesAssumed": 6.5,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 9.1,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 9.1,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 4.4
+          "errorMinutes": 2.6
         },
         {
           "caseId": "wh-guanggu:wh1-c1",
@@ -485,12 +562,15 @@
           "detourRatio": 1.56,
           "overpassCount": 0,
           "underpassCount": 1,
-          "straightMinutesAssumed": 11.8,
-          "elderEquivalentMinutes": 33,
+          "straightMinutesAssumed": 16.4,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 25.6,
+          "frictionMinutes": 3,
+          "elderEquivalentMinutes": 28.6,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 21.2
+          "errorMinutes": 12.2
         },
         {
           "caseId": "sh-xuhui:sh1-m1",
@@ -503,12 +583,15 @@
           "detourRatio": 1.2,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 3.7,
+          "straightMinutesAssumed": 5.1,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 6.1,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 6.1,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 2.4
+          "errorMinutes": 1
         },
         {
           "caseId": "sh-xuhui:sh1-p1",
@@ -521,12 +604,15 @@
           "detourRatio": 1.22,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 3.5,
+          "straightMinutesAssumed": 4.8,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 5.8,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 5.8,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 2.3
+          "errorMinutes": 1
         },
         {
           "caseId": "sh-xuhui:sh1-pk1",
@@ -539,12 +625,15 @@
           "detourRatio": 1.21,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 7,
+          "straightMinutesAssumed": 9.8,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 11.9,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 12.7,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 5.7
+          "errorMinutes": 2.9
         },
         {
           "caseId": "sy-heping:sy1-m1",
@@ -557,12 +646,15 @@
           "detourRatio": 1.5,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 7.7,
+          "straightMinutesAssumed": 10.6,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 15.9,
+          "frictionMinutes": 2.2,
           "elderEquivalentMinutes": 18.1,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 10.4
+          "errorMinutes": 7.5
         },
         {
           "caseId": "sy-heping:sy1-p1",
@@ -575,12 +667,15 @@
           "detourRatio": 1.31,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.5,
+          "straightMinutesAssumed": 6.2,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 8.1,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 8.1,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 3.6
+          "errorMinutes": 1.9
         },
         {
           "caseId": "sy-heping:sy1-pk1",
@@ -593,12 +688,15 @@
           "detourRatio": 1.56,
           "overpassCount": 1,
           "underpassCount": 0,
-          "straightMinutesAssumed": 9.2,
-          "elderEquivalentMinutes": 25.7,
+          "straightMinutesAssumed": 12.8,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 20,
+          "frictionMinutes": 3.5,
+          "elderEquivalentMinutes": 23.5,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 16.5
+          "errorMinutes": 10.7
         },
         {
           "caseId": "xa-qujiang:xa1-m1",
@@ -611,12 +709,15 @@
           "detourRatio": 1.6,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 9.3,
+          "straightMinutesAssumed": 13,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 20.7,
+          "frictionMinutes": 2.2,
           "elderEquivalentMinutes": 22.9,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 13.6
+          "errorMinutes": 9.9
         },
         {
           "caseId": "xa-qujiang:xa1-p1",
@@ -629,12 +730,15 @@
           "detourRatio": 1.22,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.6,
+          "straightMinutesAssumed": 6.4,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 7.8,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 7.8,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 3.2
+          "errorMinutes": 1.4
         },
         {
           "caseId": "xa-qujiang:xa1-pk1",
@@ -647,17 +751,19 @@
           "detourRatio": 1.17,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 6.1,
+          "straightMinutesAssumed": 8.5,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 10,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 10.8,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 4.7
+          "errorMinutes": 2.3
         }
       ]
     },
     {
-      "generatedAt": "2026-12-18T17:55:35.300Z",
       "personaId": "slow_cane",
       "totalRoutesEvaluated": 35,
       "citiesCovered": [
@@ -671,12 +777,15 @@
         "西安市"
       ],
       "straightPassCount": 35,
-      "elderRealPassCount": 19,
       "misjudgedCount": 16,
-      "falsePositiveRatePct": 45.7,
+      "elderRealPassCount": 19,
+      "sameSpeedPassCount": 26,
+      "sameSpeedGapCount": 7,
+      "routeOnlyPassCount": 19,
+      "disagreementPct": 45.7,
       "avgDetourRatio": 1.38,
-      "avgErrorMinutes": 13,
-      "maxErrorMinutes": 34.2,
+      "avgErrorMinutes": 6.7,
+      "maxErrorMinutes": 21.9,
       "overpassInvolvedPct": 20,
       "cases": [
         {
@@ -690,12 +799,15 @@
           "detourRatio": 1.22,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 3.7,
+          "straightMinutesAssumed": 7.1,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 8.7,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 8.7,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 5
+          "errorMinutes": 1.6
         },
         {
           "caseId": "hz-cuiyuan:hz1-p1",
@@ -708,12 +820,15 @@
           "detourRatio": 1.23,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 3.4,
+          "straightMinutesAssumed": 6.5,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 7.9,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 7.9,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 4.5
+          "errorMinutes": 1.4
         },
         {
           "caseId": "hz-cuiyuan:hz1-c1",
@@ -726,12 +841,15 @@
           "detourRatio": 1.23,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 5.6,
+          "straightMinutesAssumed": 10.8,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 13.3,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 14.1,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 8.5
+          "errorMinutes": 3.3
         },
         {
           "caseId": "hz-cuiyuan:hz1-e1",
@@ -744,12 +862,15 @@
           "detourRatio": 1.32,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 1.7,
+          "straightMinutesAssumed": 3.2,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 4.2,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 4.2,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 2.5
+          "errorMinutes": 1
         },
         {
           "caseId": "hz-cuiyuan:hz1-pk1",
@@ -762,12 +883,15 @@
           "detourRatio": 1.22,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 6.4,
+          "straightMinutesAssumed": 12.4,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 15.1,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 15.1,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 8.7
+          "errorMinutes": 2.7
         },
         {
           "caseId": "hz-liangzhu:hz2-m1",
@@ -780,12 +904,15 @@
           "detourRatio": 1.62,
           "overpassCount": 1,
           "underpassCount": 0,
-          "straightMinutesAssumed": 9.7,
-          "elderEquivalentMinutes": 42.5,
+          "straightMinutesAssumed": 18.6,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 30.3,
+          "frictionMinutes": 10,
+          "elderEquivalentMinutes": 40.3,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 32.8
+          "errorMinutes": 21.7
         },
         {
           "caseId": "hz-liangzhu:hz2-p1",
@@ -798,12 +925,15 @@
           "detourRatio": 1.67,
           "overpassCount": 1,
           "underpassCount": 0,
-          "straightMinutesAssumed": 8.4,
-          "elderEquivalentMinutes": 36.4,
+          "straightMinutesAssumed": 16.1,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 26.9,
+          "frictionMinutes": 6,
+          "elderEquivalentMinutes": 32.9,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 28
+          "errorMinutes": 16.8
         },
         {
           "caseId": "hz-liangzhu:hz2-c1",
@@ -816,12 +946,15 @@
           "detourRatio": 1.5,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 8.2,
+          "straightMinutesAssumed": 15.7,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 23.6,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 24.4,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 16.2
+          "errorMinutes": 8.7
         },
         {
           "caseId": "hz-liangzhu:hz2-pk1",
@@ -834,12 +967,15 @@
           "detourRatio": 1.23,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 5.2,
+          "straightMinutesAssumed": 10,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 12.3,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 12.3,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 7.1
+          "errorMinutes": 2.3
         },
         {
           "caseId": "bj-fangzhuang:bj1-m1",
@@ -852,12 +988,15 @@
           "detourRatio": 1.3,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4,
+          "straightMinutesAssumed": 7.7,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 10,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 10,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 6
+          "errorMinutes": 2.3
         },
         {
           "caseId": "bj-fangzhuang:bj1-p1",
@@ -870,12 +1009,15 @@
           "detourRatio": 1.36,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.2,
+          "straightMinutesAssumed": 8.1,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 11,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 11.8,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 7.6
+          "errorMinutes": 3.7
         },
         {
           "caseId": "bj-fangzhuang:bj1-c1",
@@ -888,12 +1030,15 @@
           "detourRatio": 1.33,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 7.4,
+          "straightMinutesAssumed": 14.3,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 19,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 19.8,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 12.4
+          "errorMinutes": 5.5
         },
         {
           "caseId": "bj-fangzhuang:bj1-pk1",
@@ -906,12 +1051,15 @@
           "detourRatio": 1.22,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 7.5,
+          "straightMinutesAssumed": 14.3,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 17.4,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 17.4,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 9.9
+          "errorMinutes": 3.1
         },
         {
           "caseId": "bj-wangjing:bj2-m1",
@@ -924,12 +1072,15 @@
           "detourRatio": 1.88,
           "overpassCount": 1,
           "underpassCount": 0,
-          "straightMinutesAssumed": 9.4,
-          "elderEquivalentMinutes": 41.8,
+          "straightMinutesAssumed": 18.1,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 33.8,
+          "frictionMinutes": 6,
+          "elderEquivalentMinutes": 39.8,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 32.4
+          "errorMinutes": 21.7
         },
         {
           "caseId": "bj-wangjing:bj2-p1",
@@ -942,12 +1093,15 @@
           "detourRatio": 1.75,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 6.8,
-          "elderEquivalentMinutes": 26.6,
+          "straightMinutesAssumed": 13.1,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 22.8,
+          "frictionMinutes": 2.2,
+          "elderEquivalentMinutes": 25,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 19.8
+          "errorMinutes": 11.9
         },
         {
           "caseId": "bj-wangjing:bj2-pk1",
@@ -960,12 +1114,15 @@
           "detourRatio": 2.06,
           "overpassCount": 0,
           "underpassCount": 1,
-          "straightMinutesAssumed": 8,
-          "elderEquivalentMinutes": 42.2,
+          "straightMinutesAssumed": 15.4,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 31.8,
+          "frictionMinutes": 5.5,
+          "elderEquivalentMinutes": 37.3,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 34.2
+          "errorMinutes": 21.9
         },
         {
           "caseId": "cd-yulin:cd1-m1",
@@ -978,12 +1135,15 @@
           "detourRatio": 1.18,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 2.9,
+          "straightMinutesAssumed": 5.6,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 6.7,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 6.7,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 3.8
+          "errorMinutes": 1.1
         },
         {
           "caseId": "cd-yulin:cd1-p1",
@@ -996,12 +1156,15 @@
           "detourRatio": 1.18,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 2.8,
+          "straightMinutesAssumed": 5.3,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 6.3,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 6.3,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 3.5
+          "errorMinutes": 1
         },
         {
           "caseId": "cd-yulin:cd1-c1",
@@ -1014,12 +1177,15 @@
           "detourRatio": 1.15,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 5.1,
+          "straightMinutesAssumed": 9.8,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 11.3,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 11.3,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 6.2
+          "errorMinutes": 1.5
         },
         {
           "caseId": "cd-yulin:cd1-pk1",
@@ -1032,12 +1198,15 @@
           "detourRatio": 1.17,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.3,
+          "straightMinutesAssumed": 8.2,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 9.6,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 9.6,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 5.3
+          "errorMinutes": 1.4
         },
         {
           "caseId": "gz-dongshankou:gz1-m1",
@@ -1050,12 +1219,15 @@
           "detourRatio": 1.27,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.3,
+          "straightMinutesAssumed": 8.3,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 10.5,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 10.5,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 6.2
+          "errorMinutes": 2.2
         },
         {
           "caseId": "gz-dongshankou:gz1-p1",
@@ -1068,12 +1240,15 @@
           "detourRatio": 1.23,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.1,
+          "straightMinutesAssumed": 7.9,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 9.7,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 9.7,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 5.6
+          "errorMinutes": 1.8
         },
         {
           "caseId": "gz-dongshankou:gz1-pk1",
@@ -1086,12 +1261,15 @@
           "detourRatio": 1.2,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 9.1,
+          "straightMinutesAssumed": 17.5,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 21,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 21.8,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 12.7
+          "errorMinutes": 4.3
         },
         {
           "caseId": "wh-guanggu:wh1-m1",
@@ -1104,12 +1282,15 @@
           "detourRatio": 1.96,
           "overpassCount": 1,
           "underpassCount": 0,
-          "straightMinutesAssumed": 5.3,
-          "elderEquivalentMinutes": 32.7,
+          "straightMinutesAssumed": 10.2,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 20,
+          "frictionMinutes": 6,
+          "elderEquivalentMinutes": 26,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 27.4
+          "errorMinutes": 15.8
         },
         {
           "caseId": "wh-guanggu:wh1-p1",
@@ -1122,12 +1303,15 @@
           "detourRatio": 1.39,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.7,
+          "straightMinutesAssumed": 9,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 12.6,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 12.6,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 7.9
+          "errorMinutes": 3.6
         },
         {
           "caseId": "wh-guanggu:wh1-c1",
@@ -1140,12 +1324,15 @@
           "detourRatio": 1.56,
           "overpassCount": 0,
           "underpassCount": 1,
-          "straightMinutesAssumed": 11.8,
-          "elderEquivalentMinutes": 45.3,
+          "straightMinutesAssumed": 22.7,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 35.4,
+          "frictionMinutes": 5.5,
+          "elderEquivalentMinutes": 40.9,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 33.5
+          "errorMinutes": 18.2
         },
         {
           "caseId": "sh-xuhui:sh1-m1",
@@ -1158,12 +1345,15 @@
           "detourRatio": 1.2,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 3.7,
+          "straightMinutesAssumed": 7.1,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 8.5,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 8.5,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 4.8
+          "errorMinutes": 1.4
         },
         {
           "caseId": "sh-xuhui:sh1-p1",
@@ -1176,12 +1366,15 @@
           "detourRatio": 1.22,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 3.5,
+          "straightMinutesAssumed": 6.6,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 8.1,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 8.1,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 4.6
+          "errorMinutes": 1.5
         },
         {
           "caseId": "sh-xuhui:sh1-pk1",
@@ -1194,12 +1387,15 @@
           "detourRatio": 1.21,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 7,
+          "straightMinutesAssumed": 13.5,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 16.4,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 17.2,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 10.2
+          "errorMinutes": 3.7
         },
         {
           "caseId": "sy-heping:sy1-m1",
@@ -1212,12 +1408,15 @@
           "detourRatio": 1.5,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 7.7,
+          "straightMinutesAssumed": 14.7,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 22.1,
+          "frictionMinutes": 2.2,
           "elderEquivalentMinutes": 24.3,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 16.6
+          "errorMinutes": 9.6
         },
         {
           "caseId": "sy-heping:sy1-p1",
@@ -1230,12 +1429,15 @@
           "detourRatio": 1.31,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.5,
+          "straightMinutesAssumed": 8.6,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 11.3,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 11.3,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 6.8
+          "errorMinutes": 2.7
         },
         {
           "caseId": "sy-heping:sy1-pk1",
@@ -1248,12 +1450,15 @@
           "detourRatio": 1.56,
           "overpassCount": 1,
           "underpassCount": 0,
-          "straightMinutesAssumed": 9.2,
-          "elderEquivalentMinutes": 35.9,
+          "straightMinutesAssumed": 17.7,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 27.7,
+          "frictionMinutes": 6,
+          "elderEquivalentMinutes": 33.7,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 26.7
+          "errorMinutes": 16
         },
         {
           "caseId": "xa-qujiang:xa1-m1",
@@ -1266,12 +1471,15 @@
           "detourRatio": 1.6,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 9.3,
+          "straightMinutesAssumed": 18,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 28.7,
+          "frictionMinutes": 2.2,
           "elderEquivalentMinutes": 30.9,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 21.6
+          "errorMinutes": 12.9
         },
         {
           "caseId": "xa-qujiang:xa1-p1",
@@ -1284,12 +1492,15 @@
           "detourRatio": 1.22,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.6,
+          "straightMinutesAssumed": 8.8,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 10.8,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 10.8,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 6.2
+          "errorMinutes": 2
         },
         {
           "caseId": "xa-qujiang:xa1-pk1",
@@ -1302,17 +1513,19 @@
           "detourRatio": 1.17,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 6.1,
+          "straightMinutesAssumed": 11.8,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 13.8,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 14.6,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 8.5
+          "errorMinutes": 2.8
         }
       ]
     },
     {
-      "generatedAt": "2026-12-18T17:55:35.301Z",
       "personaId": "wheelchair_assisted",
       "totalRoutesEvaluated": 35,
       "citiesCovered": [
@@ -1326,12 +1539,15 @@
         "西安市"
       ],
       "straightPassCount": 35,
-      "elderRealPassCount": 17,
       "misjudgedCount": 18,
-      "falsePositiveRatePct": 51.4,
+      "elderRealPassCount": 17,
+      "sameSpeedPassCount": 21,
+      "sameSpeedGapCount": 4,
+      "routeOnlyPassCount": 17,
+      "disagreementPct": 51.4,
       "avgDetourRatio": 1.38,
-      "avgErrorMinutes": 17.3,
-      "maxErrorMinutes": 48.3,
+      "avgErrorMinutes": 8.9,
+      "maxErrorMinutes": 33.8,
       "overpassInvolvedPct": 20,
       "cases": [
         {
@@ -1345,12 +1561,15 @@
           "detourRatio": 1.22,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 3.7,
+          "straightMinutesAssumed": 8.4,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 10.3,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 10.3,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 6.6
+          "errorMinutes": 1.9
         },
         {
           "caseId": "hz-cuiyuan:hz1-p1",
@@ -1363,12 +1582,15 @@
           "detourRatio": 1.23,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 3.4,
+          "straightMinutesAssumed": 7.6,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 9.4,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 9.4,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 6
+          "errorMinutes": 1.8
         },
         {
           "caseId": "hz-cuiyuan:hz1-c1",
@@ -1381,12 +1603,15 @@
           "detourRatio": 1.23,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 5.6,
+          "straightMinutesAssumed": 12.8,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 15.8,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 16.6,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 11
+          "errorMinutes": 3.8
         },
         {
           "caseId": "hz-cuiyuan:hz1-e1",
@@ -1399,12 +1624,15 @@
           "detourRatio": 1.32,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 1.7,
+          "straightMinutesAssumed": 3.8,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 5,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 5,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 3.3
+          "errorMinutes": 1.2
         },
         {
           "caseId": "hz-cuiyuan:hz1-pk1",
@@ -1417,12 +1645,15 @@
           "detourRatio": 1.22,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 6.4,
+          "straightMinutesAssumed": 14.6,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 17.9,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 17.9,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 11.5
+          "errorMinutes": 3.3
         },
         {
           "caseId": "hz-liangzhu:hz2-m1",
@@ -1435,12 +1666,15 @@
           "detourRatio": 1.62,
           "overpassCount": 1,
           "underpassCount": 0,
-          "straightMinutesAssumed": 9.7,
-          "elderEquivalentMinutes": 58,
+          "straightMinutesAssumed": 22,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 35.8,
+          "frictionMinutes": 20,
+          "elderEquivalentMinutes": 55.8,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 48.3
+          "errorMinutes": 33.8
         },
         {
           "caseId": "hz-liangzhu:hz2-p1",
@@ -1453,12 +1687,15 @@
           "detourRatio": 1.67,
           "overpassCount": 1,
           "underpassCount": 0,
-          "straightMinutesAssumed": 8.4,
-          "elderEquivalentMinutes": 47.3,
+          "straightMinutesAssumed": 19,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 31.8,
+          "frictionMinutes": 12,
+          "elderEquivalentMinutes": 43.8,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 38.9
+          "errorMinutes": 24.8
         },
         {
           "caseId": "hz-liangzhu:hz2-c1",
@@ -1471,12 +1708,15 @@
           "detourRatio": 1.5,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 8.2,
+          "straightMinutesAssumed": 18.5,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 27.9,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 28.7,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 20.5
+          "errorMinutes": 10.2
         },
         {
           "caseId": "hz-liangzhu:hz2-pk1",
@@ -1489,12 +1729,15 @@
           "detourRatio": 1.23,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 5.2,
+          "straightMinutesAssumed": 11.8,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 14.5,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 14.5,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 9.3
+          "errorMinutes": 2.7
         },
         {
           "caseId": "bj-fangzhuang:bj1-m1",
@@ -1507,12 +1750,15 @@
           "detourRatio": 1.3,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4,
+          "straightMinutesAssumed": 9.1,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 11.8,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 11.8,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 7.8
+          "errorMinutes": 2.7
         },
         {
           "caseId": "bj-fangzhuang:bj1-p1",
@@ -1525,12 +1771,15 @@
           "detourRatio": 1.36,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.2,
+          "straightMinutesAssumed": 9.6,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 13,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 13.8,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 9.6
+          "errorMinutes": 4.2
         },
         {
           "caseId": "bj-fangzhuang:bj1-c1",
@@ -1543,12 +1792,15 @@
           "detourRatio": 1.33,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 7.4,
+          "straightMinutesAssumed": 16.9,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 22.4,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 23.2,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 15.8
+          "errorMinutes": 6.3
         },
         {
           "caseId": "bj-fangzhuang:bj1-pk1",
@@ -1561,12 +1813,15 @@
           "detourRatio": 1.22,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 7.5,
+          "straightMinutesAssumed": 16.9,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 20.6,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 20.6,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 13.1
+          "errorMinutes": 3.7
         },
         {
           "caseId": "bj-wangjing:bj2-m1",
@@ -1579,12 +1834,15 @@
           "detourRatio": 1.88,
           "overpassCount": 1,
           "underpassCount": 0,
-          "straightMinutesAssumed": 9.4,
-          "elderEquivalentMinutes": 54,
+          "straightMinutesAssumed": 21.3,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 40,
+          "frictionMinutes": 12,
+          "elderEquivalentMinutes": 52,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 44.6
+          "errorMinutes": 30.7
         },
         {
           "caseId": "bj-wangjing:bj2-p1",
@@ -1597,12 +1855,15 @@
           "detourRatio": 1.75,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 6.8,
-          "elderEquivalentMinutes": 30.8,
+          "straightMinutesAssumed": 15.5,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 27,
+          "frictionMinutes": 2.2,
+          "elderEquivalentMinutes": 29.2,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 24
+          "errorMinutes": 13.7
         },
         {
           "caseId": "bj-wangjing:bj2-pk1",
@@ -1615,12 +1876,15 @@
           "detourRatio": 2.06,
           "overpassCount": 0,
           "underpassCount": 1,
-          "straightMinutesAssumed": 8,
-          "elderEquivalentMinutes": 53.5,
+          "straightMinutesAssumed": 18.2,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 37.6,
+          "frictionMinutes": 11,
+          "elderEquivalentMinutes": 48.6,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 45.5
+          "errorMinutes": 30.4
         },
         {
           "caseId": "cd-yulin:cd1-m1",
@@ -1633,12 +1897,15 @@
           "detourRatio": 1.18,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 2.9,
+          "straightMinutesAssumed": 6.7,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 7.9,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 7.9,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 5
+          "errorMinutes": 1.2
         },
         {
           "caseId": "cd-yulin:cd1-p1",
@@ -1651,12 +1918,15 @@
           "detourRatio": 1.18,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 2.8,
+          "straightMinutesAssumed": 6.3,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 7.4,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 7.4,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 4.6
+          "errorMinutes": 1.1
         },
         {
           "caseId": "cd-yulin:cd1-c1",
@@ -1669,12 +1939,15 @@
           "detourRatio": 1.15,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 5.1,
+          "straightMinutesAssumed": 11.6,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 13.3,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 13.3,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 8.2
+          "errorMinutes": 1.7
         },
         {
           "caseId": "cd-yulin:cd1-pk1",
@@ -1687,12 +1960,15 @@
           "detourRatio": 1.17,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.3,
+          "straightMinutesAssumed": 9.7,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 11.4,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 11.4,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 7.1
+          "errorMinutes": 1.7
         },
         {
           "caseId": "gz-dongshankou:gz1-m1",
@@ -1705,12 +1981,15 @@
           "detourRatio": 1.27,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.3,
+          "straightMinutesAssumed": 9.8,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 12.4,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 12.4,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 8.1
+          "errorMinutes": 2.6
         },
         {
           "caseId": "gz-dongshankou:gz1-p1",
@@ -1723,12 +2002,15 @@
           "detourRatio": 1.23,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.1,
+          "straightMinutesAssumed": 9.4,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 11.5,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 11.5,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 7.4
+          "errorMinutes": 2.1
         },
         {
           "caseId": "gz-dongshankou:gz1-pk1",
@@ -1741,12 +2023,15 @@
           "detourRatio": 1.2,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 9.1,
+          "straightMinutesAssumed": 20.6,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 24.8,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 25.6,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 16.5
+          "errorMinutes": 5
         },
         {
           "caseId": "wh-guanggu:wh1-m1",
@@ -1759,12 +2044,15 @@
           "detourRatio": 1.96,
           "overpassCount": 1,
           "underpassCount": 0,
-          "straightMinutesAssumed": 5.3,
-          "elderEquivalentMinutes": 42.3,
+          "straightMinutesAssumed": 12,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 23.6,
+          "frictionMinutes": 12,
+          "elderEquivalentMinutes": 35.6,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 37
+          "errorMinutes": 23.6
         },
         {
           "caseId": "wh-guanggu:wh1-p1",
@@ -1777,12 +2065,15 @@
           "detourRatio": 1.39,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.7,
+          "straightMinutesAssumed": 10.7,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 14.8,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 14.8,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 10.1
+          "errorMinutes": 4.1
         },
         {
           "caseId": "wh-guanggu:wh1-c1",
@@ -1795,12 +2086,15 @@
           "detourRatio": 1.56,
           "overpassCount": 0,
           "underpassCount": 1,
-          "straightMinutesAssumed": 11.8,
-          "elderEquivalentMinutes": 57.2,
+          "straightMinutesAssumed": 26.8,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 41.8,
+          "frictionMinutes": 11,
+          "elderEquivalentMinutes": 52.8,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 45.4
+          "errorMinutes": 26
         },
         {
           "caseId": "sh-xuhui:sh1-m1",
@@ -1813,12 +2107,15 @@
           "detourRatio": 1.2,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 3.7,
+          "straightMinutesAssumed": 8.4,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 10,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 10,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 6.3
+          "errorMinutes": 1.6
         },
         {
           "caseId": "sh-xuhui:sh1-p1",
@@ -1831,12 +2128,15 @@
           "detourRatio": 1.22,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 3.5,
+          "straightMinutesAssumed": 7.8,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 9.5,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 9.5,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 6
+          "errorMinutes": 1.7
         },
         {
           "caseId": "sh-xuhui:sh1-pk1",
@@ -1849,12 +2149,15 @@
           "detourRatio": 1.21,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 7,
+          "straightMinutesAssumed": 16,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 19.4,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 20.2,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 13.2
+          "errorMinutes": 4.2
         },
         {
           "caseId": "sy-heping:sy1-m1",
@@ -1867,12 +2170,15 @@
           "detourRatio": 1.5,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 7.7,
+          "straightMinutesAssumed": 17.4,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 26.1,
+          "frictionMinutes": 2.2,
           "elderEquivalentMinutes": 28.3,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 20.6
+          "errorMinutes": 10.9
         },
         {
           "caseId": "sy-heping:sy1-p1",
@@ -1885,12 +2191,15 @@
           "detourRatio": 1.31,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.5,
+          "straightMinutesAssumed": 10.2,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 13.3,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 13.3,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 8.8
+          "errorMinutes": 3.1
         },
         {
           "caseId": "sy-heping:sy1-pk1",
@@ -1903,12 +2212,15 @@
           "detourRatio": 1.56,
           "overpassCount": 1,
           "underpassCount": 0,
-          "straightMinutesAssumed": 9.2,
-          "elderEquivalentMinutes": 46.9,
+          "straightMinutesAssumed": 20.9,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 32.7,
+          "frictionMinutes": 12,
+          "elderEquivalentMinutes": 44.7,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 37.7
+          "errorMinutes": 23.8
         },
         {
           "caseId": "xa-qujiang:xa1-m1",
@@ -1921,12 +2233,15 @@
           "detourRatio": 1.6,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 9.3,
+          "straightMinutesAssumed": 21.2,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 33.9,
+          "frictionMinutes": 2.2,
           "elderEquivalentMinutes": 36.1,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 26.8
+          "errorMinutes": 14.9
         },
         {
           "caseId": "xa-qujiang:xa1-p1",
@@ -1939,12 +2254,15 @@
           "detourRatio": 1.22,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.6,
+          "straightMinutesAssumed": 10.4,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 12.7,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 12.7,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 8.1
+          "errorMinutes": 2.3
         },
         {
           "caseId": "xa-qujiang:xa1-pk1",
@@ -1957,17 +2275,19 @@
           "detourRatio": 1.17,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 6.1,
+          "straightMinutesAssumed": 14,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 16.4,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 17.2,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 11.1
+          "errorMinutes": 3.2
         }
       ]
     },
     {
-      "generatedAt": "2026-12-18T17:55:35.301Z",
       "personaId": "cardio_priority",
       "totalRoutesEvaluated": 35,
       "citiesCovered": [
@@ -1981,12 +2301,15 @@
         "西安市"
       ],
       "straightPassCount": 35,
-      "elderRealPassCount": 20,
       "misjudgedCount": 15,
-      "falsePositiveRatePct": 42.9,
+      "elderRealPassCount": 20,
+      "sameSpeedPassCount": 29,
+      "sameSpeedGapCount": 9,
+      "routeOnlyPassCount": 21,
+      "disagreementPct": 42.9,
       "avgDetourRatio": 1.38,
-      "avgErrorMinutes": 11.1,
-      "maxErrorMinutes": 30.1,
+      "avgErrorMinutes": 6,
+      "maxErrorMinutes": 19.3,
       "overpassInvolvedPct": 20,
       "cases": [
         {
@@ -2000,12 +2323,15 @@
           "detourRatio": 1.22,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 3.7,
+          "straightMinutesAssumed": 6.4,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 7.9,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 7.9,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 4.2
+          "errorMinutes": 1.5
         },
         {
           "caseId": "hz-cuiyuan:hz1-p1",
@@ -2018,12 +2344,15 @@
           "detourRatio": 1.23,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 3.4,
+          "straightMinutesAssumed": 5.8,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 7.2,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 7.2,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 3.8
+          "errorMinutes": 1.4
         },
         {
           "caseId": "hz-cuiyuan:hz1-c1",
@@ -2036,12 +2365,15 @@
           "detourRatio": 1.23,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 5.6,
+          "straightMinutesAssumed": 9.8,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 12,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 12.8,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 7.2
+          "errorMinutes": 3
         },
         {
           "caseId": "hz-cuiyuan:hz1-e1",
@@ -2054,12 +2386,15 @@
           "detourRatio": 1.32,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 1.7,
+          "straightMinutesAssumed": 2.9,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 3.8,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 3.8,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 2.1
+          "errorMinutes": 0.9
         },
         {
           "caseId": "hz-cuiyuan:hz1-pk1",
@@ -2072,12 +2407,15 @@
           "detourRatio": 1.22,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 6.4,
+          "straightMinutesAssumed": 11.2,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 13.7,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 13.7,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 7.3
+          "errorMinutes": 2.5
         },
         {
           "caseId": "hz-liangzhu:hz2-m1",
@@ -2090,12 +2428,15 @@
           "detourRatio": 1.62,
           "overpassCount": 1,
           "underpassCount": 0,
-          "straightMinutesAssumed": 9.7,
-          "elderEquivalentMinutes": 38,
+          "straightMinutesAssumed": 16.8,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 27.3,
+          "frictionMinutes": 8.5,
+          "elderEquivalentMinutes": 35.8,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 28.3
+          "errorMinutes": 19
         },
         {
           "caseId": "hz-liangzhu:hz2-p1",
@@ -2108,12 +2449,15 @@
           "detourRatio": 1.67,
           "overpassCount": 1,
           "underpassCount": 0,
-          "straightMinutesAssumed": 8.4,
-          "elderEquivalentMinutes": 32.8,
+          "straightMinutesAssumed": 14.5,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 24.3,
+          "frictionMinutes": 5,
+          "elderEquivalentMinutes": 29.3,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 24.4
+          "errorMinutes": 14.8
         },
         {
           "caseId": "hz-liangzhu:hz2-c1",
@@ -2126,12 +2470,15 @@
           "detourRatio": 1.5,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 8.2,
+          "straightMinutesAssumed": 14.2,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 21.3,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 22.1,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 13.9
+          "errorMinutes": 7.9
         },
         {
           "caseId": "hz-liangzhu:hz2-pk1",
@@ -2144,12 +2491,15 @@
           "detourRatio": 1.23,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 5.2,
+          "straightMinutesAssumed": 9,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 11.1,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 11.1,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 5.9
+          "errorMinutes": 2.1
         },
         {
           "caseId": "bj-fangzhuang:bj1-m1",
@@ -2162,12 +2512,15 @@
           "detourRatio": 1.3,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4,
+          "straightMinutesAssumed": 6.9,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 9,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 9,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 5
+          "errorMinutes": 2.1
         },
         {
           "caseId": "bj-fangzhuang:bj1-p1",
@@ -2180,12 +2533,15 @@
           "detourRatio": 1.36,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.2,
+          "straightMinutesAssumed": 7.3,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 10,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 10.8,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 6.6
+          "errorMinutes": 3.5
         },
         {
           "caseId": "bj-fangzhuang:bj1-c1",
@@ -2198,12 +2554,15 @@
           "detourRatio": 1.33,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 7.4,
+          "straightMinutesAssumed": 12.9,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 17.1,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 17.9,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 10.5
+          "errorMinutes": 5
         },
         {
           "caseId": "bj-fangzhuang:bj1-pk1",
@@ -2216,12 +2575,15 @@
           "detourRatio": 1.22,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 7.5,
+          "straightMinutesAssumed": 12.9,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 15.7,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 15.7,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 8.2
+          "errorMinutes": 2.8
         },
         {
           "caseId": "bj-wangjing:bj2-m1",
@@ -2234,12 +2596,15 @@
           "detourRatio": 1.88,
           "overpassCount": 1,
           "underpassCount": 0,
-          "straightMinutesAssumed": 9.4,
-          "elderEquivalentMinutes": 37.6,
+          "straightMinutesAssumed": 16.3,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 30.6,
+          "frictionMinutes": 5,
+          "elderEquivalentMinutes": 35.6,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 28.2
+          "errorMinutes": 19.3
         },
         {
           "caseId": "bj-wangjing:bj2-p1",
@@ -2252,12 +2617,15 @@
           "detourRatio": 1.75,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 6.8,
-          "elderEquivalentMinutes": 24.4,
+          "straightMinutesAssumed": 11.8,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 20.6,
+          "frictionMinutes": 2.2,
+          "elderEquivalentMinutes": 22.8,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 17.6
+          "errorMinutes": 11
         },
         {
           "caseId": "bj-wangjing:bj2-pk1",
@@ -2270,12 +2638,15 @@
           "detourRatio": 2.06,
           "overpassCount": 0,
           "underpassCount": 1,
-          "straightMinutesAssumed": 8,
-          "elderEquivalentMinutes": 38.1,
+          "straightMinutesAssumed": 13.9,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 28.7,
+          "frictionMinutes": 4.5,
+          "elderEquivalentMinutes": 33.2,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 30.1
+          "errorMinutes": 19.3
         },
         {
           "caseId": "cd-yulin:cd1-m1",
@@ -2288,12 +2659,15 @@
           "detourRatio": 1.18,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 2.9,
+          "straightMinutesAssumed": 5.1,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 6,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 6,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 3.1
+          "errorMinutes": 0.9
         },
         {
           "caseId": "cd-yulin:cd1-p1",
@@ -2306,12 +2680,15 @@
           "detourRatio": 1.18,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 2.8,
+          "straightMinutesAssumed": 4.8,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 5.7,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 5.7,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 2.9
+          "errorMinutes": 0.9
         },
         {
           "caseId": "cd-yulin:cd1-c1",
@@ -2324,12 +2701,15 @@
           "detourRatio": 1.15,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 5.1,
+          "straightMinutesAssumed": 8.9,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 10.2,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 10.2,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 5.1
+          "errorMinutes": 1.3
         },
         {
           "caseId": "cd-yulin:cd1-pk1",
@@ -2342,12 +2722,15 @@
           "detourRatio": 1.17,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.3,
+          "straightMinutesAssumed": 7.4,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 8.7,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 8.7,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 4.4
+          "errorMinutes": 1.3
         },
         {
           "caseId": "gz-dongshankou:gz1-m1",
@@ -2360,12 +2743,15 @@
           "detourRatio": 1.27,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.3,
+          "straightMinutesAssumed": 7.5,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 9.5,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 9.5,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 5.2
+          "errorMinutes": 2
         },
         {
           "caseId": "gz-dongshankou:gz1-p1",
@@ -2378,12 +2764,15 @@
           "detourRatio": 1.23,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.1,
+          "straightMinutesAssumed": 7.2,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 8.8,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 8.8,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 4.7
+          "errorMinutes": 1.6
         },
         {
           "caseId": "gz-dongshankou:gz1-pk1",
@@ -2396,12 +2785,15 @@
           "detourRatio": 1.2,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 9.1,
+          "straightMinutesAssumed": 15.8,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 19,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 19.8,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 10.7
+          "errorMinutes": 4
         },
         {
           "caseId": "wh-guanggu:wh1-m1",
@@ -2414,12 +2806,15 @@
           "detourRatio": 1.96,
           "overpassCount": 1,
           "underpassCount": 0,
-          "straightMinutesAssumed": 5.3,
-          "elderEquivalentMinutes": 29.8,
+          "straightMinutesAssumed": 9.2,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 18.1,
+          "frictionMinutes": 5,
+          "elderEquivalentMinutes": 23.1,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 24.5
+          "errorMinutes": 13.9
         },
         {
           "caseId": "wh-guanggu:wh1-p1",
@@ -2432,12 +2827,15 @@
           "detourRatio": 1.39,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.7,
+          "straightMinutesAssumed": 8.1,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 11.3,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 11.3,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 6.6
+          "errorMinutes": 3.2
         },
         {
           "caseId": "wh-guanggu:wh1-c1",
@@ -2450,12 +2848,15 @@
           "detourRatio": 1.56,
           "overpassCount": 0,
           "underpassCount": 1,
-          "straightMinutesAssumed": 11.8,
-          "elderEquivalentMinutes": 40.8,
+          "straightMinutesAssumed": 20.5,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 31.9,
+          "frictionMinutes": 4.5,
+          "elderEquivalentMinutes": 36.4,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 29
+          "errorMinutes": 15.9
         },
         {
           "caseId": "sh-xuhui:sh1-m1",
@@ -2468,12 +2869,15 @@
           "detourRatio": 1.2,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 3.7,
+          "straightMinutesAssumed": 6.4,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 7.6,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 7.6,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 3.9
+          "errorMinutes": 1.2
         },
         {
           "caseId": "sh-xuhui:sh1-p1",
@@ -2486,12 +2890,15 @@
           "detourRatio": 1.22,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 3.5,
+          "straightMinutesAssumed": 6,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 7.3,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 7.3,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 3.8
+          "errorMinutes": 1.3
         },
         {
           "caseId": "sh-xuhui:sh1-pk1",
@@ -2504,12 +2911,15 @@
           "detourRatio": 1.21,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 7,
+          "straightMinutesAssumed": 12.2,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 14.8,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 15.6,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 8.6
+          "errorMinutes": 3.4
         },
         {
           "caseId": "sy-heping:sy1-m1",
@@ -2522,12 +2932,15 @@
           "detourRatio": 1.5,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 7.7,
+          "straightMinutesAssumed": 13.3,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 19.9,
+          "frictionMinutes": 2.2,
           "elderEquivalentMinutes": 22.1,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 14.4
+          "errorMinutes": 8.8
         },
         {
           "caseId": "sy-heping:sy1-p1",
@@ -2540,12 +2953,15 @@
           "detourRatio": 1.31,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.5,
+          "straightMinutesAssumed": 7.8,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 10.2,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 10.2,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 5.7
+          "errorMinutes": 2.4
         },
         {
           "caseId": "sy-heping:sy1-pk1",
@@ -2558,12 +2974,15 @@
           "detourRatio": 1.56,
           "overpassCount": 1,
           "underpassCount": 0,
-          "straightMinutesAssumed": 9.2,
-          "elderEquivalentMinutes": 32.2,
+          "straightMinutesAssumed": 16,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 25,
+          "frictionMinutes": 5,
+          "elderEquivalentMinutes": 30,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 23
+          "errorMinutes": 14
         },
         {
           "caseId": "xa-qujiang:xa1-m1",
@@ -2576,12 +2995,15 @@
           "detourRatio": 1.6,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 9.3,
+          "straightMinutesAssumed": 16.2,
+          "sameSpeedPass": false,
+          "routeOnlyMinutes": 25.9,
+          "frictionMinutes": 2.2,
           "elderEquivalentMinutes": 28.1,
           "straightPass15Min": true,
           "elderRealPass15Min": false,
           "misjudged": true,
-          "errorMinutes": 18.8
+          "errorMinutes": 11.9
         },
         {
           "caseId": "xa-qujiang:xa1-p1",
@@ -2594,12 +3016,15 @@
           "detourRatio": 1.22,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 4.6,
+          "straightMinutesAssumed": 8,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 9.7,
+          "frictionMinutes": 0,
           "elderEquivalentMinutes": 9.7,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 5.1
+          "errorMinutes": 1.7
         },
         {
           "caseId": "xa-qujiang:xa1-pk1",
@@ -2612,12 +3037,15 @@
           "detourRatio": 1.17,
           "overpassCount": 0,
           "underpassCount": 0,
-          "straightMinutesAssumed": 6.1,
+          "straightMinutesAssumed": 10.7,
+          "sameSpeedPass": true,
+          "routeOnlyMinutes": 12.5,
+          "frictionMinutes": 0.8,
           "elderEquivalentMinutes": 13.3,
           "straightPass15Min": true,
           "elderRealPass15Min": true,
           "misjudged": false,
-          "errorMinutes": 7.2
+          "errorMinutes": 2.6
         }
       ]
     }

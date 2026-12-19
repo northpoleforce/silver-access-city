@@ -9,8 +9,9 @@ import {
 import {
   generateCompareMarkdownReport,
   generateEvaluationMarkdownReport,
-} from '../../server/src/reportGenerator.js';
-import { auditLogger } from '../../server/src/auditLogger.js';
+} from '../../shared/src/reports.js';
+import { scoreText } from '../../shared/src/analysis.js';
+import { SENIOR_PERSONAS } from '../../shared/src/scoring.js';
 import type { SeniorPersonaId } from '../../shared/src/types.js';
 
 function printHelp() {
@@ -23,7 +24,8 @@ function printHelp() {
   npm run cli -- compare "<方案A地址>" "<方案B地址>" [--persona slow_cane] [--out compare.md]
   npm run cli -- blindspot "<街道/片区中心>" [--grid 3|4]
   npm run cli -- benchmark [--persona slow_cane]
-  npm run cli -- help
+  npm run cli -- audit "<地址>"
+  配置 Key 时使用实时查询。传入 --demo 可明确使用内置样例。
 `);
 }
 
@@ -43,6 +45,9 @@ async function main() {
   }
 
   const persona = (getFlag(args, '--persona') as SeniorPersonaId) || 'slow_cane';
+  const source =
+    args.includes('--demo') || !process.env.AMAP_WEB_KEY ? ('demo' as const) : ('live' as const);
+  if (!Object.hasOwn(SENIOR_PERSONAS, persona)) throw new Error('出行方式无效');
   const outPath = getFlag(args, '--out');
 
   if (cmd === 'evaluate') {
@@ -51,7 +56,7 @@ async function main() {
       console.error('错误：请提供评估地址，例如 npm run cli -- evaluate "杭州市西湖区翠苑一区"');
       process.exit(1);
     }
-    const result = await evaluateLocation({ address, personaId: persona });
+    const result = await evaluateLocation({ address, personaId: persona, source });
     const md = generateEvaluationMarkdownReport(result);
     if (outPath) {
       fs.writeFileSync(outPath, md, 'utf-8');
@@ -60,7 +65,7 @@ async function main() {
       console.log(md);
     }
     console.error(
-      `\n[Audit] 模式=${result.dataSourceMode} | 综合得分=${result.overallScore}(${result.grade}级) | 高德调用次数=${result.amapCallIds.length}`,
+      `\n[Audit] 模式=${result.dataSourceMode} | 综合得分=${scoreText(result)} | 高德调用次数=${result.amapCallIds.length}`,
     );
     return;
   }
@@ -72,7 +77,12 @@ async function main() {
       console.error('错误：请提供两个对比地址');
       process.exit(1);
     }
-    const cmp = await compareLocations({ leftAddress: left, rightAddress: right, personaId: persona });
+    const cmp = await compareLocations({
+      leftAddress: left,
+      rightAddress: right,
+      personaId: persona,
+      source,
+    });
     const md = generateCompareMarkdownReport(cmp);
     if (outPath) {
       fs.writeFileSync(outPath, md, 'utf-8');
@@ -84,10 +94,11 @@ async function main() {
   }
 
   if (cmd === 'blindspot') {
-    const district = args[1] || '杭州市余杭区良渚文化村白鹭郡';
+    const district = args[1];
+    if (!district) throw new Error('请指定片区中心地址');
     const gridRaw = Number(getFlag(args, '--grid')) === 4 ? 4 : 3;
-    const scan = await analyzeBlindSpots({ districtAddress: district, gridSize: gridRaw });
-    console.log(JSON.stringify(scan.summary, null, 2));
+    const scan = await analyzeBlindSpots({ districtAddress: district, gridSize: gridRaw, source });
+    console.log(JSON.stringify({ source, ...scan.summary }, null, 2));
     return;
   }
 
@@ -102,7 +113,7 @@ async function main() {
           straightPassCount: bench.straightPassCount,
           elderRealPassCount: bench.elderRealPassCount,
           misjudgedCount: bench.misjudgedCount,
-          falsePositiveRatePct: `${bench.falsePositiveRatePct}%`,
+          disagreementPct: `${bench.disagreementPct}%`,
           avgDetourRatio: `${bench.avgDetourRatio}x`,
           avgErrorMinutes: `${bench.avgErrorMinutes} min`,
           maxErrorMinutes: `${bench.maxErrorMinutes} min`,
@@ -115,7 +126,10 @@ async function main() {
   }
 
   if (cmd === 'audit') {
-    console.log(auditLogger.exportMarkdown());
+    if (!args[1]) throw new Error('请提供要查询的地址');
+    console.log(
+      JSON.stringify((await evaluateLocation({ address: args[1], source })).evidence, null, 2),
+    );
     return;
   }
 

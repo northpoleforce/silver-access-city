@@ -27,13 +27,13 @@ export function haversineMeters(a: GeoPoint, b: GeoPoint): number {
  * Parse Amap polyline string ("lng,lat;lng,lat;...") into GeoPoint array.
  */
 export function parsePolyline(polylineStr: string): GeoPoint[] {
-  if (!polylineStr) return [];
+  if (!polylineStr || typeof polylineStr !== 'string') return [];
   const points: GeoPoint[] = [];
   for (const pair of polylineStr.split(';')) {
     const [lngStr, latStr] = pair.split(',');
     const lng = Number(lngStr);
     const lat = Number(latStr);
-    if (Number.isFinite(lng) && Number.isFinite(lat)) {
+    if (lngStr?.trim() && latStr?.trim() && Math.abs(lng) <= 180 && Math.abs(lat) <= 90) {
       points.push({ lng, lat });
     }
   }
@@ -74,7 +74,12 @@ export function parseWalkingStepBarriers(
   const assistantAction = normalizeStr(step.assistant_action);
   const distanceMeters = Math.max(0, Number(step.distance) || 0);
   const standardDurationSec = Math.max(0, Number(step.duration) || 0);
-  const combinedText = `${instruction} ${action} ${assistantAction} ${road}`;
+  const combinedText = `${instruction} ${action} ${assistantAction}`
+    .replace(
+      /(?:无需|不用|避开|绕开|不走|没有|无)(?:经过|通过|走)?(?:人行天桥|天桥|地下通道|台阶|楼梯|阶梯|陡坡)/g,
+      '',
+    )
+    .replace(/天桥(?:路|街|区|站|东里|南里)/g, '');
   const poly = parsePolyline(step.polyline || '');
   const midPoint = poly.length > 0 ? poly[Math.floor(poly.length / 2)] : undefined;
 
@@ -119,7 +124,10 @@ export function parseWalkingStepBarriers(
     });
   }
 
-  if (/穿过马路|过马路|斑马线|人行横道/.test(combinedText) || /大道|快速路|高架|环路|主干道/.test(road)) {
+  if (
+    !barriers.some((b) => b.type === 'overpass' || b.type === 'underpass') &&
+    /穿过马路|过马路|斑马线|人行横道|过街路口|横穿|穿过.{0,8}(?:大道|主干道)/.test(combinedText)
+  ) {
     const isArterial = /大道|快速路|高架|环路|主干道/.test(road);
     barriers.push({
       type: 'arterial_crossing',
@@ -172,23 +180,33 @@ export function buildWalkingRouteAudit(params: {
   polyline?: GeoPoint[];
   persona: SeniorPersona;
 }): WalkingRouteAudit {
-  const straightDistanceMeters = Math.max(10, haversineMeters(params.origin, params.targetLocation));
-  const walkingDistanceMeters = Math.max(straightDistanceMeters, Math.round(params.walkingDistanceMeters));
-  const detourRatio = Number((walkingDistanceMeters / straightDistanceMeters).toFixed(2));
+  const straightDistanceMeters = haversineMeters(params.origin, params.targetLocation);
+  const walkingDistanceMeters = Math.round(params.walkingDistanceMeters);
+  const detourRatio =
+    straightDistanceMeters >= 10
+      ? Number((walkingDistanceMeters / straightDistanceMeters).toFixed(2))
+      : 1;
   const standardMinutes = Number((params.standardDurationSec / 60).toFixed(1));
 
   const steps = params.rawSteps.map((s) => parseWalkingStepBarriers(s, params.persona));
-  const barriers = steps.flatMap((s) => s.barriers);
+  // Merge consecutive mentions within the same crossing.
+  const barriers = steps.flatMap((s, i) =>
+    s.barriers.filter(
+      (b) =>
+        !['overpass', 'underpass', 'stairs'].includes(b.type) ||
+        !steps[i - 1]?.barriers.some((previous) => previous.type === b.type),
+    ),
+  );
 
-  // 高绕行系数自动识别为物理隔断（围墙/河道/封闭大院绕行）
+  // 距离已反映绕行，避免重复加时；不能由比例推断绕行原因。
   if (detourRatio >= 1.65 && walkingDistanceMeters >= 350) {
     barriers.push({
       type: 'detour_loop',
-      label: `高绕行隔断(${detourRatio}x)`,
+      label: `绕行较多(${detourRatio}x)`,
       severity: detourRatio >= 2.0 ? 'high' : 'moderate',
-      instruction: `直线仅 ${straightDistanceMeters} 米，但受围墙/河道/封闭路口影响需实际步行 ${walkingDistanceMeters} 米`,
+      instruction: `直线仅 ${straightDistanceMeters} 米，路线约 ${walkingDistanceMeters} 米`,
       road: '街区路网绕行',
-      penaltyMinutes: Number(((detourRatio - 1.3) * 3.5).toFixed(1)),
+      penaltyMinutes: 0,
       kneeStressPoints: detourRatio >= 2.0 ? 15 : 8,
     });
   }
@@ -198,36 +216,35 @@ export function buildWalkingRouteAudit(params: {
   const crossingCount = barriers.filter((b) => b.type === 'arterial_crossing').length;
 
   // 老人纯步行耗时（按画像步速折算）
-  const elderActualMinutes = Number((walkingDistanceMeters / (params.persona.walkingSpeedMps * 60)).toFixed(1));
+  const elderActualMinutes = Number(
+    (walkingDistanceMeters / (params.persona.walkingSpeedMps * 60)).toFixed(1),
+  );
   const barrierPenaltyMinutes = Number(
     barriers.reduce((acc, b) => acc + b.penaltyMinutes, 0).toFixed(1),
   );
-  const elderEquivalentMinutes = Number((elderActualMinutes + barrierPenaltyMinutes).toFixed(1));
+  const minutes = walkingDistanceMeters / (params.persona.walkingSpeedMps * 60) + barrierPenaltyMinutes;
+  const elderEquivalentMinutes = displayMinutes(minutes);
 
   // 膝盖友好度评分 (0-100)
   const totalStress = barriers.reduce((acc, b) => acc + b.kneeStressPoints, 0);
-  const distanceStress = Math.max(0, (walkingDistanceMeters - 650) / 35);
-  const kneeFriendlyScore = Math.max(
-    12,
-    Math.min(100, Math.round(100 - totalStress - distanceStress)),
-  );
+  const distanceStress = walkingDistanceMeters / 65;
+  const kneeFriendlyScore = Math.max(12, Math.min(100, Math.round(100 - totalStress - distanceStress)));
 
-  const wheelchairAccessible =
+  const noStepCue =
     overpassCount === 0 &&
     underpassCount === 0 &&
     barriers.filter((b) => b.type === 'stairs').length === 0;
 
-  // 传统直线距离按普通人 75m/min（15分钟 = 1125米，常见平台按 1000m 半径圈定 15 分钟生活圈）
+  // Fixed 1 km comparator. A step warning overrides the time threshold for wheelchair use.
   const isWithin15MinStraight = straightDistanceMeters <= 1000;
-  const isWithin15MinElderReal = elderEquivalentMinutes <= params.persona.maxComfortMinutes;
+  const isWithin15MinElderReal =
+    minutes <= params.persona.maxComfortMinutes &&
+    (noStepCue || !params.persona.wheelchairBlockedByOverpass);
   const straightLineMisjudged = isWithin15MinStraight && !isWithin15MinElderReal;
 
   let mergedPolyline = params.polyline && params.polyline.length > 1 ? params.polyline : [];
   if (mergedPolyline.length <= 1) {
     mergedPolyline = params.rawSteps.flatMap((s) => parsePolyline(s.polyline || ''));
-  }
-  if (mergedPolyline.length <= 1) {
-    mergedPolyline = [params.origin, params.targetLocation];
   }
 
   return {
@@ -246,12 +263,56 @@ export function buildWalkingRouteAudit(params: {
     underpassCount,
     crossingCount,
     kneeFriendlyScore,
-    wheelchairAccessible,
+    accessStatus: noStepCue ? 'unknown' : 'verify_lift',
+    hasGeometry: mergedPolyline.length > 1,
     isWithin15MinStraight,
     isWithin15MinElderReal,
     straightLineMisjudged,
     barriers,
     polyline: mergedPolyline,
     steps,
+  };
+}
+
+// Preserve which side of the threshold a time is on even after display rounding.
+export function displayMinutes(minutes: number): number {
+  return minutes > 15 && minutes < 15.1 ? 15.1 : Number(minutes.toFixed(1));
+}
+export type RouteInputs = {
+  meters: number;
+  bridges: number;
+  tunnels: number;
+  stairs: number;
+  crossings: number;
+  rest: number;
+};
+export function estimateTrip(input: RouteInputs, persona: SeniorPersona) {
+  const { meters, bridges, tunnels, stairs, crossings, rest } = input;
+  if (
+    !Number.isInteger(meters) ||
+    meters < 1 ||
+    meters > 20000 ||
+    ![bridges, tunnels, stairs, crossings].every((n) => Number.isInteger(n) && n >= 0 && n <= 20) ||
+    !Number.isFinite(rest) ||
+    rest < 0 ||
+    rest > 90 ||
+    persona.walkingSpeedMps < 0.2 ||
+    persona.walkingSpeedMps > 2
+  )
+    throw new Error('请输入 1 到 20000 米的路线、0 到 20 处障碍和最多 90 分钟的休息时间。');
+  const walk = meters / (60 * persona.walkingSpeedMps);
+  const extra =
+    bridges * persona.overpassPenaltyMinutes +
+    tunnels * persona.underpassPenaltyMinutes +
+    stairs * persona.stairsPenaltyMinutes +
+    crossings * 0.8;
+  const total = walk + extra + rest;
+  const verify = !!(persona.wheelchairBlockedByOverpass && bridges + tunnels + stairs);
+  return {
+    walk: displayMinutes(walk),
+    extra: displayMinutes(extra),
+    total: displayMinutes(total),
+    verify,
+    within: !verify && total <= 15,
   };
 }

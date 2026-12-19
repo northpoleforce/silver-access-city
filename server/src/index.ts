@@ -1,287 +1,244 @@
 import 'dotenv/config';
 import express from 'express';
-import cors from 'cors';
+import helmet from 'helmet';
+import { rateLimit } from 'express-rate-limit';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { CITY_PRESETS } from '../../shared/src/presets.js';
-import { INSTITUTION_SCENARIOS, SENIOR_PERSONAS } from '../../shared/src/scoring.js';
-import type { SeniorPersonaId } from '../../shared/src/types.js';
+import { SENIOR_PERSONAS } from '../../shared/src/scoring.js';
+import {
+  generateEvaluationMarkdownReport,
+  generateCompareMarkdownReport,
+} from '../../shared/src/reports.js';
+import { compareResults, reprofile } from '../../shared/src/analysis.js';
+import { urgent } from '../../shared/src/safety.js';
+import { runCareAgent } from './careAgent.js';
+import { AmapWebClient } from './amapClient.js';
+import { ServiceError } from './errors.js';
 import {
   analyzeBlindSpots,
   compareLocations,
   evaluateLocation,
+  getResult,
+  getStaticMap,
   runStraightVsRealBenchmark,
+  searchPlaces,
 } from './spatialEngine.js';
-import { runCareAgent } from './careAgent.js';
-import { auditLogger } from './auditLogger.js';
-import { AmapWebClient } from './amapClient.js';
-import {
-  generateCompareMarkdownReport,
-  generateEvaluationMarkdownReport,
-} from './reportGenerator.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-const WeightsSchema = z
+const address = z
+  .string()
+  .trim()
+  .min(2)
+  .max(100)
+  .regex(/^[^\p{Cc}<>]*$/u);
+const city = z.string().trim().max(30).optional();
+const uuid = z.string().uuid();
+const persona = z.enum(['active_elder', 'slow_cane', 'wheelchair_assisted', 'cardio_priority']);
+const weight = z.number().finite().min(0).max(100);
+const profile = {
+  personaId: persona.optional(),
+  speed: z.number().min(0.2).max(2).optional(),
+  customWeights: z
+    .object({ emergency: weight, walking: weight, daily: weight, park: weight, quiet: weight })
+    .partial()
+    .strict()
+    .optional(),
+};
+const source = z.enum(['demo', 'live']).optional();
+const evaluation = z.object({ ...profile, address, city, source, placeId: uuid.optional() }).strict();
+const compare = z
   .object({
-    emergency: z.number().min(0).max(100),
-    walking: z.number().min(0).max(100),
-    daily: z.number().min(0).max(100),
-    park: z.number().min(0).max(100),
-    quiet: z.number().min(0).max(100),
+    ...profile,
+    leftAddress: address,
+    rightAddress: address,
+    leftCity: city,
+    rightCity: city,
+    source,
+    leftPlaceId: uuid.optional(),
+    rightPlaceId: uuid.optional(),
   })
-  .partial();
-
-const PersonaEnum = z.enum([
-  'active_elder',
-  'slow_cane',
-  'wheelchair_assisted',
-  'cardio_priority',
-]);
-
-const EvaluateSchema = z.object({
-  address: z.string().trim().min(2, '请输入有效的地址或小区名称').max(120),
-  city: z.string().trim().max(40).optional(),
-  personaId: PersonaEnum.optional(),
-  customWeights: WeightsSchema.optional(),
-});
-
-const CompareSchema = z.object({
-  leftAddress: z.string().trim().min(2).max(120),
-  rightAddress: z.string().trim().min(2).max(120),
-  leftCity: z.string().trim().max(40).optional(),
-  rightCity: z.string().trim().max(40).optional(),
-  personaId: PersonaEnum.optional(),
-  customWeights: WeightsSchema.optional(),
-});
-
-const BlindSpotSchema = z.object({
-  districtAddress: z.string().trim().min(2).max(120),
-  city: z.string().trim().max(40).optional(),
-  gridSize: z.union([z.literal(3), z.literal(4)]).optional(),
-});
-
-const ChatSchema = z.object({
-  message: z.string().trim().min(1).max(600),
-  personaId: PersonaEnum.optional(),
-  currentEvaluation: z.any().optional(),
-});
-
-function getHeaderKey(req: express.Request, name: string): string | undefined {
-  const val = req.header(name);
-  return val && val.trim().length > 0 ? val.trim() : undefined;
-}
+  .strict();
+const grid = z
+  .object({
+    ...profile,
+    districtAddress: address,
+    city,
+    gridSize: z.union([z.literal(3), z.literal(4)]).optional(),
+    source,
+    placeId: uuid.optional(),
+  })
+  .strict();
+const chat = z
+  .object({
+    ...profile,
+    message: z.string().trim().min(1).max(500),
+    requestId: uuid.optional(),
+    otherId: uuid.optional(),
+  })
+  .strict();
+const report = z.object({ ...profile, requestId: uuid, otherId: uuid.optional() }).strict();
 
 export function createApp() {
   const app = express();
-  app.use(cors());
-  app.use(express.json({ limit: '2mb' }));
-
-  app.get('/api/health', (_req, res) => {
+  app.disable('x-powered-by');
+  if (process.env.TRUST_LOCAL_PROXY === '1') app.set('trust proxy', 'loopback');
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          connectSrc: ["'self'"],
+          imgSrc: ["'self'", 'data:', 'blob:'],
+          fontSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          frameAncestors: ["'none'"],
+          formAction: ["'self'"],
+          upgradeInsecureRequests: null,
+        },
+      },
+      referrerPolicy: { policy: 'no-referrer' },
+    }),
+  );
+  app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'private, no-store');
+    if (
+      req.method === 'POST' &&
+      (!req.is('application/json') || req.get('sec-fetch-site') === 'cross-site')
+    ) {
+      res.status(415).json({ error: '请从本站提交有效的查询。' });
+      return;
+    }
+    next();
+  });
+  app.get('/api/health', (_req, res) =>
     res.json({
       status: 'ok',
       service: 'silver-access-city',
-      liveAmapConfigured: Boolean(process.env.AMAP_WEB_KEY && process.env.AMAP_WEB_KEY.trim().length >= 16),
-      amapJsConfigured: Boolean(process.env.AMAP_JS_KEY && process.env.AMAP_JS_KEY.trim().length >= 16),
-      llmConfigured: Boolean(process.env.LLM_API_KEY && process.env.LLM_API_KEY.trim().length >= 10),
-      amapJsKey: process.env.AMAP_JS_KEY || '',
-      amapJsSecurityCode: process.env.AMAP_JS_SECURITY_CODE || '',
+      version: '2.0.0',
+      liveAmapConfigured: new AmapWebClient().isConfigured,
+    }),
+  );
+  const limit = (n: number) =>
+    rateLimit({
+      windowMs: 60_000,
+      limit: n,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      message: { error: '操作比较频繁，请稍等一分钟。', code: 'LIMIT' },
     });
-  });
-
-  app.get('/api/meta', (_req, res) => {
+  app.use('/api', limit(120), express.json({ limit: '16kb' }));
+  app.get('/api/meta', (_req, res) =>
     res.json({
+      live: new AmapWebClient().isConfigured,
       personas: Object.values(SENIOR_PERSONAS),
-      scenarios: Object.values(INSTITUTION_SCENARIOS),
-      presets: CITY_PRESETS.map((p) => ({
-        id: p.id,
-        queryAddress: p.queryAddress,
-        city: p.city,
-        district: p.district,
-        description: p.description,
+      presets: CITY_PRESETS.map(({ id, queryAddress, city, district }) => ({
+        id,
+        queryAddress,
+        city,
+        district,
       })),
-    });
+    }),
+  );
+  const queries = limit(20);
+  const live = limit(7);
+  const liveOnly: express.RequestHandler = (req, res, next) => {
+    if (req.body?.source === 'demo' || !new AmapWebClient().isConfigured) return next();
+    return live(req, res, next);
+  };
+  app.post('/api/places', queries, async (req, res) => {
+    const data = z.object({ query: address, city }).strict().parse(req.body);
+    res.json({ places: await searchPlaces(data.query, data.city) });
   });
-
-  app.get('/api/tips', async (req, res) => {
-    const keywords = String(req.query.keywords || '').trim();
-    const city = String(req.query.city || '').trim() || undefined;
-    if (!keywords) {
-      return res.json({ tips: [] });
-    }
-    const key = getHeaderKey(req, 'x-amap-web-key') || process.env.AMAP_WEB_KEY || '';
-    const client = new AmapWebClient(key);
-    if (client.isConfigured) {
-      try {
-        const tips = await client.inputTips(keywords, city);
-        return res.json({ tips });
-      } catch {
-        // fall through to preset search
-      }
-    }
-    const tips = CITY_PRESETS.filter(
-      (p) =>
-        p.queryAddress.includes(keywords) ||
-        p.city.includes(keywords) ||
-        p.keywords.some((k) => k.includes(keywords)),
-    ).map((p) => ({
-      name: p.queryAddress,
-      district: `${p.city}${p.district}`,
-      address: p.formattedAddress,
-    }));
-    return res.json({ tips });
+  app.post('/api/evaluate', liveOnly, async (req, res) => {
+    res.json(await evaluateLocation(evaluation.parse(req.body)));
   });
-
-  app.post('/api/evaluate', async (req, res) => {
-    const parsed = EvaluateSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: parsed.error.issues[0]?.message || '请求参数无效' });
-    }
-    try {
-      const result = await evaluateLocation({
-        ...parsed.data,
-        amapWebKey: getHeaderKey(req, 'x-amap-web-key'),
-      });
-      return res.json(result);
-    } catch (err) {
-      return res.status(500).json({
-        error: err instanceof Error ? err.message : '空间评估失败',
-      });
-    }
+  app.get('/api/map/:id/:index', limit(32), async (req, res) => {
+    const { id, index } = z
+      .object({ id: uuid, index: z.coerce.number().int().min(0).max(4) })
+      .parse(req.params);
+    const bytes = await getStaticMap(id, index);
+    res.type('image/png').send(Buffer.from(bytes));
   });
-
-  app.post('/api/compare', async (req, res) => {
-    const parsed = CompareSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: parsed.error.issues[0]?.message || '对比参数无效' });
-    }
-    try {
-      const result = await compareLocations({
-        ...parsed.data,
-        amapWebKey: getHeaderKey(req, 'x-amap-web-key'),
-      });
-      return res.json(result);
-    } catch (err) {
-      return res.status(500).json({
-        error: err instanceof Error ? err.message : '双选址对比失败',
-      });
-    }
-  });
-
-  app.post('/api/blindspot', async (req, res) => {
-    const parsed = BlindSpotSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: parsed.error.issues[0]?.message || '补盲参数无效' });
-    }
-    try {
-      const result = await analyzeBlindSpots({
-        ...parsed.data,
-        amapWebKey: getHeaderKey(req, 'x-amap-web-key'),
-      });
-      return res.json(result);
-    } catch (err) {
-      return res.status(500).json({
-        error: err instanceof Error ? err.message : '社区网格补盲失败',
-      });
-    }
-  });
-
+  app.post('/api/compare', liveOnly, async (req, res) =>
+    res.json(await compareLocations(compare.parse(req.body))),
+  );
+  app.post('/api/blindspot', liveOnly, async (req, res) =>
+    res.json(await analyzeBlindSpots(grid.parse(req.body))),
+  );
   app.get('/api/benchmark', (req, res) => {
-    const personaRaw = String(req.query.personaId || 'slow_cane');
-    const valid = PersonaEnum.safeParse(personaRaw);
-    const personaId: SeniorPersonaId = valid.success ? valid.data : 'slow_cane';
-    const summary = runStraightVsRealBenchmark(personaId);
-    res.json(summary);
+    res.json(runStraightVsRealBenchmark(persona.default('slow_cane').parse(req.query.personaId)));
   });
-
   app.post('/api/agent/chat', async (req, res) => {
-    const parsed = ChatSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: parsed.error.issues[0]?.message || '对话内容不能为空' });
-    }
-    try {
-      const result = await runCareAgent({
-        message: parsed.data.message,
-        personaId: parsed.data.personaId,
-        currentEvaluation: parsed.data.currentEvaluation,
-        amapWebKey: getHeaderKey(req, 'x-amap-web-key'),
-        llmApiKey: getHeaderKey(req, 'x-llm-api-key'),
-        llmBaseUrl: getHeaderKey(req, 'x-llm-base-url'),
-        llmModel: getHeaderKey(req, 'x-llm-model'),
-      });
-      return res.json(result);
-    } catch (err) {
-      return res.status(500).json({
-        error: err instanceof Error ? err.message : '康养护航 Agent 执行失败',
-      });
-    }
-  });
-
-  app.post('/api/report/markdown', (req, res) => {
-    if (req.body?.type === 'compare' && req.body?.data) {
-      const md = generateCompareMarkdownReport(req.body.data);
-      return res.json({ markdown: md });
-    }
-    if (req.body?.data) {
-      const md = generateEvaluationMarkdownReport(req.body.data);
-      return res.json({ markdown: md });
-    }
-    return res.status(400).json({ error: '缺少报告数据' });
-  });
-
-  app.get('/api/audit-logs', (req, res) => {
-    const limit = Number(req.query.limit) || 60;
-    res.json({
-      summary: auditLogger.getSummary(),
-      logs: auditLogger.list(limit),
-    });
-  });
-
-  app.get('/api/audit-logs/export', (_req, res) => {
-    res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
-    res.send(auditLogger.exportMarkdown());
-  });
-
-  app.post('/api/audit-logs/clear', (_req, res) => {
-    auditLogger.clear();
-    res.json({ ok: true });
-  });
-
-  // Serve production client build if present
-  const clientDist = path.resolve(__dirname, '../../../dist/client');
-  const altClientDist = path.resolve(process.cwd(), 'dist/client');
-  const staticDir = fs.existsSync(clientDist)
-    ? clientDist
-    : fs.existsSync(altClientDist)
-      ? altClientDist
-      : null;
-
-  if (staticDir) {
-    app.use(express.static(staticDir));
-    app.get(/^(?!\/api).*/, (_req, res) => {
-      res.sendFile(path.join(staticDir, 'index.html'));
-    });
-  }
-
-  return app;
-}
-
-const isDirectRun =
-  process.argv[1] &&
-  (process.argv[1].endsWith('server/src/index.ts') ||
-    process.argv[1].endsWith('server/src/index.js'));
-
-if (isDirectRun) {
-  const port = Number(process.env.PORT) || 3001;
-  const app = createApp();
-  app.listen(port, () => {
-    console.log(`[SilverAccess City] Spatial API Server running at http://localhost:${port}`);
-    console.log(
-      `[SilverAccess City] Mode: ${
-        process.env.AMAP_WEB_KEY ? 'LIVE AMAP WEB SERVICE' : 'VERIFIED 8-CITY SANDBOX (configure AMAP_WEB_KEY to enable live calls)'
-      }`,
+    const data = chat.parse(req.body);
+    if (urgent(data.message)) return res.json(await runCareAgent({ message: data.message }));
+    res.json(
+      await runCareAgent({
+        ...data,
+        currentEvaluation: data.requestId ? getResult(data.requestId) : undefined,
+        comparisonTarget: data.otherId ? getResult(data.otherId) : undefined,
+      }),
     );
   });
+  app.post('/api/report/markdown', (req, res) => {
+    const data = report.parse(req.body);
+    const read = (id: string) => {
+      const r = getResult(id);
+      return reprofile(
+        r,
+        data.personaId ?? r.persona.id,
+        data.customWeights ?? r.weights,
+        data.speed ?? r.persona.walkingSpeedMps,
+      );
+    };
+    const first = read(data.requestId);
+    res.json({
+      markdown: data.otherId
+        ? generateCompareMarkdownReport(compareResults(first, read(data.otherId)))
+        : generateEvaluationMarkdownReport(first),
+    });
+  });
+  app.use('/api', (_req, res) => res.status(404).json({ error: '接口不存在。' }));
+  const staticPath = [
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../client'),
+    path.resolve('dist/client'),
+  ].find((p) => fs.existsSync(path.join(p, 'index.html')));
+  if (staticPath)
+    app.use(
+      express.static(staticPath, {
+        setHeaders: (res, file) => {
+          res.setHeader(
+            'Cache-Control',
+            file.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+          );
+        },
+      }),
+    );
+  const onError: express.ErrorRequestHandler = (error, _req, res, _next) => {
+    if (error instanceof ServiceError)
+      return res.status(error.status).json({ code: error.code, error: error.message });
+    if (error instanceof z.ZodError || error instanceof SyntaxError || error?.status === 400)
+      return res
+        .status(400)
+        .json({ error: '输入不完整或格式有误，请检查地点和出行设置。', code: 'INVALID_INPUT' });
+    if (error?.status === 413) return res.status(413).json({ error: '输入内容太长，请精简后重试。' });
+    res.status(500).json({ error: '本次操作未完成，请稍后重试。' });
+  };
+  app.use(onError);
+  return app;
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const host = process.env.HOST || '127.0.0.1',
+    port = Number(process.env.PORT) || 3001;
+  const server = createApp().listen(port, host, () =>
+    console.log(
+      `SilverAccess City · ${host}:${port} · ${new AmapWebClient().isConfigured ? '高德查询可用' : '示例与本地计算'}`,
+    ),
+  );
+  for (const signal of ['SIGTERM', 'SIGINT'])
+    process.once(signal, () => {
+      server.close(() => process.exit(0));
+      setTimeout(() => process.exit(1), 20000).unref();
+    });
 }

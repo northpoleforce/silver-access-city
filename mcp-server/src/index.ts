@@ -8,7 +8,7 @@ import {
   evaluateLocation,
   runStraightVsRealBenchmark,
 } from '../../server/src/spatialEngine.js';
-import { generateEvaluationMarkdownReport } from '../../server/src/reportGenerator.js';
+import { generateEvaluationMarkdownReport } from '../../shared/src/reports.js';
 
 const PersonaSchema = z
   .enum(['active_elder', 'slow_cane', 'wheelchair_assisted', 'cardio_priority'])
@@ -16,16 +16,18 @@ const PersonaSchema = z
 
 const server = new McpServer({
   name: 'silver-access-city-amap-mcp',
-  version: '1.0.0',
+  version: '2.0.0',
 });
 
 server.tool(
   'silver_evaluate_location',
-  '基于高德空间智能评估指定小区/养老院的适老化 15 分钟生活圈综合得分、步行天桥阻力、晚高峰急救耗时与天气护航建议',
+  '基于高德空间智能评估指定小区/养老院的适老化 15 分钟生活圈综合得分、步行天桥阻力、普通驾车到医院的时间与天气护航建议',
   {
     address: z.string().describe('小区、养老院或具体街道地址，例如：杭州市西湖区翠苑一区'),
     city: z.string().optional().describe('可选城市名称，例如：杭州市'),
-    personaId: PersonaSchema.describe('长辈画像：active_elder | slow_cane | wheelchair_assisted | cardio_priority'),
+    personaId: PersonaSchema.describe(
+      '长辈画像：active_elder | slow_cane | wheelchair_assisted | cardio_priority',
+    ),
   },
   async ({ address, city, personaId }) => {
     const result = await evaluateLocation({ address, city, personaId });
@@ -42,7 +44,7 @@ server.tool(
 
 server.tool(
   'silver_compare_two_locations',
-  '对比两处候选小区或康养项目的适老化五维空间指标，输出决定性差距（天桥数、急诊晚高峰耗时差、买菜步行体感）',
+  '对比两处候选小区或康养项目的适老化五维空间指标，输出决定性差距（天桥数、医院车程、买菜步行体感）',
   {
     leftAddress: z.string().describe('方案 A 地址'),
     rightAddress: z.string().describe('方案 B 地址'),
@@ -51,17 +53,18 @@ server.tool(
   async ({ leftAddress, rightAddress, personaId }) => {
     const cmp = await compareLocations({ leftAddress, rightAddress, personaId });
     const summary = {
+      source: cmp.left.dataSourceMode,
       headlineInsight: cmp.headlineInsight,
       winner: cmp.winner,
       scoreDelta: cmp.scoreDelta,
       left: {
         address: cmp.left.queryAddress,
-        score: cmp.left.overallScore,
+        score: cmp.left.coverage === 'insufficient' ? null : cmp.left.overallScore,
         grade: cmp.left.grade,
       },
       right: {
         address: cmp.right.queryAddress,
-        score: cmp.right.overallScore,
+        score: cmp.right.coverage === 'insufficient' ? null : cmp.right.overallScore,
         grade: cmp.right.grade,
       },
       dimensionDeltas: cmp.dimensionDeltas,
@@ -91,19 +94,28 @@ server.tool(
       underpassCount: w.underpassCount,
       elderEquivalentMinutes: w.elderEquivalentMinutes,
       kneeFriendlyScore: w.kneeFriendlyScore,
-      wheelchairAccessible: w.wheelchairAccessible,
+      accessStatus: w.accessStatus,
       straightLineMisjudged: w.straightLineMisjudged,
-      barriers: w.barriers.map((b) => `${b.label}(+${b.penaltyMinutes}m): ${b.instruction}`),
+      barriers: w.barriers.map((b) => `${b.label}(+${b.penaltyMinutes}分钟): ${b.instruction}`),
     }));
     return {
-      content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }],
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify(
+            { source: res.dataSourceMode, routes: payload, notice: '仍需核实电梯及通行条件' },
+            null,
+            2,
+          ),
+        },
+      ],
     };
   },
 );
 
 server.tool(
   'silver_emergency_lifeline_check',
-  '评估目标居住地至最近 3 家急诊医院的平峰/晚高峰驾车耗时、拥堵膨胀系数与黄金 15 分钟达标情况',
+  '评估至候选医院的普通驾车时间，不能推断急救响应，急症请立即拨打当地急救电话',
   {
     address: z.string().describe('目标地址'),
     city: z.string().optional(),
@@ -111,7 +123,20 @@ server.tool(
   async ({ address, city }) => {
     const res = await evaluateLocation({ address, city, personaId: 'cardio_priority' });
     return {
-      content: [{ type: 'text', text: JSON.stringify(res.emergencyRoutes, null, 2) }],
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify(
+            {
+              source: res.dataSourceMode,
+              hospitals: res.emergencyRoutes,
+              notice: '普通驾车时间，不代表急救响应',
+            },
+            null,
+            2,
+          ),
+        },
+      ],
     };
   },
 );
@@ -126,14 +151,19 @@ server.tool(
   async ({ address, personaId }) => {
     const res = await evaluateLocation({ address, personaId });
     return {
-      content: [{ type: 'text', text: JSON.stringify(res.weatherCare, null, 2) }],
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify({ source: res.dataSourceMode, weather: res.weatherCare }, null, 2),
+        },
+      ],
     };
   },
 );
 
 server.tool(
   'silver_community_blindspot_scan',
-  '面向民政/街道办进行 3x3 或 4x4 社区网格适老服务补盲扫描，输出财政优先投入点位建议',
+  '面向民政/街道办进行 3x3 或 4x4 社区网格适老服务补盲扫描，输出供实地调查的直线距离线索',
   {
     districtAddress: z.string().describe('街道或片区中心地址'),
     gridSize: z.union([z.literal(3), z.literal(4)]).default(3),
@@ -141,14 +171,19 @@ server.tool(
   async ({ districtAddress, gridSize }) => {
     const res = await analyzeBlindSpots({ districtAddress, gridSize });
     return {
-      content: [{ type: 'text', text: JSON.stringify(res.summary, null, 2) }],
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify({ source: res.dataSourceMode, summary: res.summary }, null, 2),
+        },
+      ],
     };
   },
 );
 
 server.tool(
   'silver_straight_vs_real_benchmark',
-  '运行全国多城定量基准对比实验，量化传统“1000m直线距离圈”相比高德真实适老步行阻力的误判率',
+  '运行 8 城 35 条固定示例，展示 1km 阈值、同步速直线与路径估算分歧，不代表实测准确率',
   {
     personaId: PersonaSchema,
   },

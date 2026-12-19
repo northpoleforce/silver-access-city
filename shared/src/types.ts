@@ -1,15 +1,7 @@
-export type SeniorPersonaId =
-  | 'active_elder'
-  | 'slow_cane'
-  | 'wheelchair_assisted'
-  | 'cardio_priority';
+export type SeniorPersonaId = 'active_elder' | 'slow_cane' | 'wheelchair_assisted' | 'cardio_priority';
 
 export type InstitutionScenarioId =
-  | 'family_home'
-  | 'beike_agent'
-  | 'taikang_care'
-  | 'pingan_ltci'
-  | 'civil_affairs';
+  'family_home' | 'beike_agent' | 'taikang_care' | 'pingan_ltci' | 'civil_affairs';
 
 export type PoiCategory =
   | 'hospital_er'
@@ -22,12 +14,7 @@ export type PoiCategory =
   | 'noise_source';
 
 export type BarrierType =
-  | 'overpass'
-  | 'underpass'
-  | 'stairs'
-  | 'arterial_crossing'
-  | 'complex_intersection'
-  | 'detour_loop';
+  'overpass' | 'underpass' | 'stairs' | 'arterial_crossing' | 'complex_intersection' | 'detour_loop';
 
 export type RiskSeverity = 'low' | 'moderate' | 'high' | 'critical';
 
@@ -104,10 +91,12 @@ export interface WalkingRouteAudit {
   underpassCount: number;
   crossingCount: number;
   kneeFriendlyScore: number; // 0-100
-  wheelchairAccessible: boolean;
+  // A lack of hints in a step never certifies a step-free route.
+  accessStatus: 'verify_lift' | 'unknown';
+  hasGeometry: boolean;
   isWithin15MinStraight: boolean;
   isWithin15MinElderReal: boolean;
-  straightLineMisjudged: boolean; // 直线看似15分钟内但真实适老超标！
+  straightLineMisjudged: boolean; // 直线在 1 km 内，模型估时超过 15 分钟或提示轮椅受阻
   barriers: BarrierEvent[];
   polyline: GeoPoint[];
   steps: WalkingStepAudit[];
@@ -116,18 +105,13 @@ export interface WalkingRouteAudit {
 export interface EmergencyHospitalRoute {
   hospitalId: string;
   name: string;
-  level: '三甲综合' | '三甲专科' | '二级医院' | '社区急诊';
+  level: '未核实' | '三甲综合' | '三甲专科' | '二级医院' | '社区急诊';
   address: string;
   location: GeoPoint;
   straightDistanceMeters: number;
   drivingDistanceMeters: number;
-  offPeakMinutes: number;
-  peakMinutes: number;
-  congestionRatio: number; // peak / offPeak
+  drivingMinutes: number;
   alternativeRouteCount: number; // 路线冗余度
-  trafficLightsCount: number;
-  golden15MinPassOffPeak: boolean;
-  golden15MinPassPeak: boolean;
   polyline: GeoPoint[];
 }
 
@@ -166,6 +150,7 @@ export interface WeatherCareAdvisory {
   windDirection: string;
   windPower: string;
   overallRisk: RiskSeverity;
+  stale: boolean;
   alerts: Array<{
     code: string;
     title: string;
@@ -181,6 +166,7 @@ export interface DimensionBreakdown {
   key: keyof ScoreWeights;
   label: string;
   score: number; // 0-100
+  available: boolean;
   weight: number; // normalized percentage 0-100
   weightedContribution: number;
   summary: string;
@@ -204,7 +190,7 @@ export interface IsochroneRing {
 export interface EvaluationResult {
   requestId: string;
   evaluatedAt: string;
-  dataSourceMode: 'live_amap' | 'sandbox_verified';
+  dataSourceMode: 'live_amap' | 'demo';
   queryAddress: string;
   formattedAddress: string;
   city: string;
@@ -214,7 +200,7 @@ export interface EvaluationResult {
   persona: SeniorPersona;
   weights: ScoreWeights;
   overallScore: number;
-  grade: 'S' | 'A' | 'B' | 'C' | 'D';
+  grade: 'S' | 'A' | 'B' | 'C' | 'D' | '—';
   gradeLabel: string;
   headlineVerdict: string;
   keyStrengths: string[];
@@ -224,7 +210,11 @@ export interface EvaluationResult {
   emergencyRoutes: EmergencyHospitalRoute[];
   pois: PoiSummaryItem[];
   isochrones: IsochroneRing[];
-  weatherCare: WeatherCareAdvisory;
+  weatherCare: WeatherCareAdvisory | null;
+  evidence: AmapApiCallLog[];
+  missing: string[];
+  coverage: 'full' | 'partial' | 'insufficient';
+  sourcePlaceId?: string;
   offlineChecklist: OfflineChecklistItem[];
   limitations: string[];
   amapCallIds: string[];
@@ -233,7 +223,7 @@ export interface EvaluationResult {
 export interface CompareResult {
   left: EvaluationResult;
   right: EvaluationResult;
-  winner: 'left' | 'right' | 'tie';
+  winner: 'left' | 'right' | 'tie' | 'incomparable';
   scoreDelta: number;
   headlineInsight: string;
   dimensionDeltas: Array<{
@@ -258,8 +248,8 @@ export interface BlindSpotCell {
   marketScore: number;
   pharmacyScore: number;
   elderCareScore: number;
-  barrierCount: number;
-  deficitCategory: '医疗急诊' | '生鲜买菜' | '24h药店' | '养老助餐' | '步行天桥障碍' | '综合均衡';
+  missingCategories: string[];
+  deficitCategory: '医院' | '生鲜买菜' | '药店' | '养老服务' | '综合均衡' | '待调查';
   priority: '高优补盲' | '中优补盲' | '覆盖良好';
 }
 
@@ -269,7 +259,7 @@ export interface BlindSpotAnalysisResult {
   center: GeoPoint;
   gridSize: number;
   cellSpacingMeters: number;
-  dataSourceMode: 'live_amap' | 'sandbox_verified';
+  dataSourceMode: 'live_amap' | 'demo';
   cells: BlindSpotCell[];
   summary: {
     highPriorityCount: number;
@@ -282,7 +272,6 @@ export interface BlindSpotAnalysisResult {
       location: GeoPoint;
       recommendedFacility: string;
       reason: string;
-      estimatedBeneficiaries: string;
     }>;
   };
 }
@@ -298,8 +287,11 @@ export interface BenchmarkCase {
   detourRatio: number;
   overpassCount: number;
   underpassCount: number;
-  straightMinutesAssumed: number; // 按常规直线 75m/min 估算
-  elderEquivalentMinutes: number; // 高德真实路径 + 适老阻力算子
+  straightMinutesAssumed: number; // 同画像步速
+  sameSpeedPass: boolean;
+  routeOnlyMinutes: number;
+  frictionMinutes: number;
+  elderEquivalentMinutes: number; // 样例路径 + 假设阻力
   straightPass15Min: boolean;
   elderRealPass15Min: boolean;
   misjudged: boolean;
@@ -314,7 +306,10 @@ export interface BenchmarkSummary {
   straightPassCount: number;
   elderRealPassCount: number;
   misjudgedCount: number;
-  falsePositiveRatePct: number; // 直线判达标但真实适老不达标的比例
+  sameSpeedPassCount: number;
+  sameSpeedGapCount: number;
+  routeOnlyPassCount: number;
+  disagreementPct: number; // 分母为 1 km 内的样例数
   avgDetourRatio: number;
   avgErrorMinutes: number;
   maxErrorMinutes: number;
@@ -327,7 +322,7 @@ export interface AmapApiCallLog {
   timestamp: string;
   endpoint: string;
   toolName: string;
-  mode: 'live_amap' | 'sandbox_verified';
+  mode: 'live_amap' | 'demo';
   params: Record<string, string | number | boolean>;
   status: 'ok' | 'error' | 'fallback';
   latencyMs: number;
@@ -345,10 +340,35 @@ export interface AgentToolTrace {
 
 export interface AgentChatResponse {
   reply: string;
-  intent: 'evaluate' | 'compare' | 'weather' | 'blindspot' | 'methodology' | 'general';
+  intent:
+    | 'evaluate'
+    | 'compare'
+    | 'weather'
+    | 'blindspot'
+    | 'methodology'
+    | 'general'
+    | 'emergency'
+    | 'route'
+    | 'checklist'
+    | 'calculator';
   engineMode: 'llm_orchestrated' | 'deterministic_spatial_agent';
   traces: AgentToolTrace[];
   attachedEvaluation?: EvaluationResult;
   attachedComparison?: CompareResult;
+  attachedGrid?: BlindSpotAnalysisResult;
   suggestedFollowUps: string[];
 }
+
+export interface PlaceCandidate {
+  placeId: string;
+  name: string;
+  district: string;
+  address: string;
+  kind: string;
+}
+export type Source = 'live' | 'demo';
+export interface Visit {
+  answer: 'pass' | 'issue';
+  note?: string;
+}
+export type VisitRecord = Record<string, Visit>;

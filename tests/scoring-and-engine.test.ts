@@ -4,11 +4,7 @@ import {
   haversineMeters,
   parseWalkingStepBarriers,
 } from '../shared/src/barrierParser.js';
-import {
-  computeCompositeScore,
-  normalizeWeights,
-  SENIOR_PERSONAS,
-} from '../shared/src/scoring.js';
+import { computeCompositeScore, normalizeWeights, SENIOR_PERSONAS } from '../shared/src/scoring.js';
 import { buildWeatherCareAdvisory } from '../shared/src/weatherGuard.js';
 import { CITY_PRESETS } from '../shared/src/presets.js';
 import {
@@ -18,7 +14,6 @@ import {
   runStraightVsRealBenchmark,
 } from '../server/src/spatialEngine.js';
 import { runCareAgent } from '../server/src/careAgent.js';
-import { auditLogger } from '../server/src/auditLogger.js';
 
 describe('Barrier Parser & Walking Friction Operator', () => {
   it('accurately detects overpasses, underpasses, and major road crossings from Amap walking steps', () => {
@@ -38,14 +33,14 @@ describe('Barrier Parser & Walking Friction Operator', () => {
       },
     ];
 
-    const slowBarriers = steps.flatMap((s) =>
-      parseWalkingStepBarriers(s, SENIOR_PERSONAS.slow_cane).barriers,
+    const slowBarriers = steps.flatMap(
+      (s) => parseWalkingStepBarriers(s, SENIOR_PERSONAS.slow_cane).barriers,
     );
     expect(slowBarriers.some((b) => b.type === 'overpass')).toBe(true);
     expect(slowBarriers.some((b) => b.type === 'underpass')).toBe(true);
 
-    const wheelchairBarriers = steps.flatMap((s) =>
-      parseWalkingStepBarriers(s, SENIOR_PERSONAS.wheelchair_assisted).barriers,
+    const wheelchairBarriers = steps.flatMap(
+      (s) => parseWalkingStepBarriers(s, SENIOR_PERSONAS.wheelchair_assisted).barriers,
     );
     const slowPenalty = slowBarriers.reduce((a, b) => a + b.penaltyMinutes, 0);
     const wheelPenalty = wheelchairBarriers.reduce((a, b) => a + b.penaltyMinutes, 0);
@@ -64,7 +59,12 @@ describe('Barrier Parser & Walking Friction Operator', () => {
       walkingDistanceMeters: 1320,
       standardDurationSec: 1050,
       rawSteps: [
-        { instruction: '走人行天桥横跨广顺北大街步行280米', distance: 280, duration: 240, assistant_action: '人行天桥' },
+        {
+          instruction: '走人行天桥横跨广顺北大街步行280米',
+          distance: 280,
+          duration: 240,
+          assistant_action: '人行天桥',
+        },
       ],
       persona: SENIOR_PERSONAS.slow_cane,
     });
@@ -112,7 +112,7 @@ describe('Five-Dimension Scoring & Dynamic Re-Weighting', () => {
       personaId: 'slow_cane',
     });
 
-    // Liangzhu has strong park/quiet but weak ER; shifting weight to park/quiet should raise score
+    // Liangzhu has a shorter park walk than daily trips; use two observably different dimensions.
     const parkHeavy = computeCompositeScore({
       emergencyRoutes: liangzhu.emergencyRoutes,
       walkingAudits: liangzhu.walkingAudits,
@@ -120,15 +120,15 @@ describe('Five-Dimension Scoring & Dynamic Re-Weighting', () => {
       persona: liangzhu.persona,
       customWeights: { emergency: 10, walking: 10, daily: 10, park: 40, quiet: 30 },
     });
-    const erHeavy = computeCompositeScore({
+    const dailyHeavy = computeCompositeScore({
       emergencyRoutes: liangzhu.emergencyRoutes,
       walkingAudits: liangzhu.walkingAudits,
       pois: liangzhu.pois,
       persona: liangzhu.persona,
-      customWeights: { emergency: 60, walking: 20, daily: 10, park: 5, quiet: 5 },
+      customWeights: { emergency: 10, walking: 20, daily: 60, park: 5, quiet: 5 },
     });
 
-    expect(parkHeavy.overallScore).toBeGreaterThan(erHeavy.overallScore);
+    expect(parkHeavy.overallScore).toBeGreaterThan(dailyHeavy.overallScore);
   });
 });
 
@@ -153,7 +153,7 @@ describe('Weather Care Guard, Compare, BlindSpot, Benchmark & Agent', () => {
     expect(cmp.decisiveDiffs.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('scans 3x3 community blind spots and produces top-3 fiscal recommendations', async () => {
+  it('scans 3x3 community blind spots and produces top-3 field survey priorities', async () => {
     const scan = await analyzeBlindSpots({
       districtAddress: '杭州市余杭区良渚文化村白鹭郡',
       gridSize: 3,
@@ -162,16 +162,15 @@ describe('Weather Care Guard, Compare, BlindSpot, Benchmark & Agent', () => {
     expect(scan.summary.topRecommendations).toHaveLength(3);
   });
 
-  it('runs cross-city straight-vs-real benchmark proving non-zero straight-line false positive rate', () => {
+  it('runs cross-city straight-vs-real benchmark measuring sample disagreement', () => {
     const bench = runStraightVsRealBenchmark('slow_cane');
     expect(bench.citiesCovered.length).toBeGreaterThanOrEqual(7);
     expect(bench.totalRoutesEvaluated).toBeGreaterThanOrEqual(20);
     expect(bench.misjudgedCount).toBeGreaterThan(0);
-    expect(bench.falsePositiveRatePct).toBeGreaterThan(10);
+    expect(bench.disagreementPct).toBeGreaterThan(10);
   });
 
   it('handles natural language Care Agent compare & methodology intents with tool traces', async () => {
-    auditLogger.clear();
     const cmpResp = await runCareAgent({
       message: '帮我对比杭州翠苑一区和良渚文化村，哪个更适合拄杖老人？',
       personaId: 'slow_cane',
@@ -185,6 +184,6 @@ describe('Weather Care Guard, Compare, BlindSpot, Benchmark & Agent', () => {
     });
     expect(methodResp.intent).toBe('methodology');
     expect(methodResp.reply).toContain('五维权重口径');
-    expect(auditLogger.list().length).toBeGreaterThan(0);
+    expect(cmpResp.attachedComparison?.left.evidence).toEqual([]);
   });
 });

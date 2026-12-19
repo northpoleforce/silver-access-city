@@ -1,6 +1,6 @@
 {
   "name": "silver-access-city",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "银龄无障碍城市 — 基于高德空间智能的适老化 15 分钟生活圈评估与康养护航 Agent（2026 高德空间智能开发者大赛作品）",
   "type": "module",
   "private": true,
@@ -23,9 +23,10 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.24.3",
-    "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^5.1.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
@@ -33,21 +34,26 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.27.0",
-    "@tailwindcss/vite": "^4.1.8",
-    "@types/cors": "^2.8.18",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/express": "^5.0.2",
     "@types/node": "^22.15.21",
     "@types/react": "^19.1.5",
     "@types/react-dom": "^19.1.5",
     "@vitejs/plugin-react": "^4.5.0",
+    "axe-core": "^4.14.1",
     "concurrently": "^9.1.2",
     "eslint": "^9.27.0",
     "globals": "^16.1.0",
-    "tailwindcss": "^4.1.8",
+    "jsdom": "^31.3.0",
+    "prettier": "^3.10.3",
     "tsx": "^4.19.4",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.33.0",
     "vite": "^6.3.5",
     "vitest": "^3.1.4"
+  },
+  "engines": {
+    "node": ">=22.13.0"
   }
 }
