@@ -372,7 +372,7 @@ nav [aria-current] {
   border: none;
   background: none;
   padding: 0.3rem 0.1rem;
-  min-height: 40px;
+  min-height: 44px;
   flex: 1;
   border-radius: 0;
 }
@@ -2130,5 +2130,37 @@ progress::-moz-progress-bar {
   }
   .messages {
     min-height: 6rem;
+  }
+}
+
+.emergency a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  min-height: 44px;
+  vertical-align: middle;
+}
+.savechoice {
+  min-height: 44px;
+}
+.intro:has(+ .searchprivacy) {
+  margin-bottom: 0.5rem;
+}
+.searchprivacy {
+  margin-bottom: 0.55rem;
+}
+@media (max-width: 380px) {
+  .large .rowheading h3 {
+    font-size: 0.97rem;
+  }
+  .large .rowheading {
+    gap: 0.1rem;
+  }
+  .large .count {
+    font-size: 0.82rem;
+  }
+  .large .placehead {
+    padding-block: 0.62rem;
   }
 }

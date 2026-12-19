@@ -24,25 +24,33 @@ export function localDemo(id: string) {
   return demoForPreset(preset);
 }
 async function request<T>(url: string, body?: object, signal?: AbortSignal): Promise<T> {
-  const timeout = AbortSignal.timeout(35000);
-  const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
-  let response: Response;
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  if (signal?.aborted) cancel();
+  signal?.addEventListener('abort', cancel, { once: true });
+  const timeout = setTimeout(cancel, 35000);
   try {
-    response = await fetch('./api/' + url, {
+    const response = await fetch('./api/' + url, {
       method: body ? 'POST' : 'GET',
       body: body ? JSON.stringify(body) : undefined,
       headers: body ? { 'Content-Type': 'application/json' } : {},
       cache: 'no-store',
-      signal: combined,
+      signal: controller.signal,
     });
-  } catch {
-    throw new Error(timeout.aborted ? '这次查询较慢，请稍后重试。' : '连接未完成，请检查网络后重试。');
+    if (!response.headers.get('content-type')?.includes('application/json'))
+      throw new Error('服务暂时不可用，请稍后重试。');
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || '查询未完成，请检查地点。');
+    return data;
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error('这次查询已取消或用时过长，请稍后重试。');
+    if (error instanceof TypeError || error instanceof SyntaxError)
+      throw new Error('连接未完成，请检查网络后重试。');
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener('abort', cancel);
   }
-  if (!response.headers.get('content-type')?.includes('application/json'))
-    throw new Error('服务暂时不可用，请稍后重试。');
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || '查询未完成，请检查地点。');
-  return data;
 }
 export const api = {
   meta: (signal?: AbortSignal) => request<Meta>('meta', undefined, signal),

@@ -210,7 +210,17 @@ export function createApp() {
     path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../client'),
     path.resolve('dist/client'),
   ].find((p) => fs.existsSync(path.join(p, 'index.html')));
-  if (staticPath)
+  if (staticPath) {
+    // Resolve availability before the first paint. Never interpolate credentials into HTML.
+    const index = fs
+      .readFileSync(path.join(staticPath, 'index.html'), 'utf8')
+      .replace(
+        '</head>',
+        `<meta name="silver-search" content="${new AmapWebClient().isConfigured ? 'live' : 'demo'}"></head>`,
+      );
+    app.get(['/', '/index.html'], (_req, res) =>
+      res.set('Cache-Control', 'no-cache, no-transform').type('html').send(index),
+    );
     app.use(
       express.static(staticPath, {
         setHeaders: (res, file) => {
@@ -221,6 +231,7 @@ export function createApp() {
         },
       }),
     );
+  }
   const onError: express.ErrorRequestHandler = (error, _req, res, _next) => {
     if (error instanceof ServiceError)
       return res.status(error.status).json({ code: error.code, error: error.message });

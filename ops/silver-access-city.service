@@ -12,7 +12,7 @@ Group=silvercity
 WorkingDirectory=/opt/silver-access-city/current
 Environment=NODE_ENV=production HOST=127.0.0.1 PORT=3127 TRUST_LOCAL_PROXY=1 AMAP_DAILY_LIMIT=1500
 EnvironmentFile=/etc/silver-access-city/runtime.env
-ExecStart=/usr/local/bin/node --max-old-space-size=192 dist/server/server/src/index.js
+ExecStart=/usr/local/bin/node --dns-result-order=ipv4first --no-network-family-autoselection --max-old-space-size=192 dist/server/server/src/index.js
 Restart=on-failure
 RestartSec=5s
 TimeoutStopSec=25

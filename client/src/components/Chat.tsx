@@ -30,7 +30,7 @@ export function Chat({
     '有哪些路需要核实电梯？',
     '看看天气，能出门吗？',
     '走 450 米，有 1 座天桥',
-    other ? '对比这两个地点' : '对比翠苑一区和良渚文化村',
+    other ? '对比这两个地点' : '列出现场核查清单',
   ];
   async function ask(message: string) {
     const q = message.trim();

@@ -93,7 +93,7 @@ function LiveMap({ r, index }: { r: EvaluationResult; index: number }) {
       {state === 'loading' && <Waiting text="加载高德地图…" />}
       {state === 'error' ? (
         <div className="mapfailed">
-          <Notice>底图未能加载。仍可查看步行分段或打开高德地图。</Notice>
+          <Notice>底图未能加载。查询超过 15 分钟请重新选地点，也可查看步行分段或打开高德地图。</Notice>
           <button
             className="link"
             onClick={() => {

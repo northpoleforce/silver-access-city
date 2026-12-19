@@ -71,8 +71,8 @@ async function admit(endpoint: string) {
   const slot = Math.max(nextSlot.get(endpoint) ?? 0, nextSlot.get('all') ?? 0, now);
   if (!Number.isFinite(cap) || calls >= cap || slot - now > 13000) throw amapError('10003');
   calls++;
-  nextSlot.set(endpoint, slot + 365);
-  nextSlot.set('all', slot + 265);
+  nextSlot.set(endpoint, slot + 400);
+  nextSlot.set('all', slot + 315);
   if (slot > now) await wait(slot - now);
 }
 export class AmapWebClient {
@@ -97,7 +97,10 @@ export class AmapWebClient {
     const start = Date.now();
     let summary = '请求失败';
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(6500), redirect: 'error' });
+      const res = await fetch(url, {
+        signal: AbortSignal.timeout(image ? 14500 : 7200),
+        redirect: 'error',
+      });
       if (!res.ok) {
         summary = `HTTP ${res.status}`;
         throw amapError(res.status === 429 ? '10003' : undefined);
@@ -126,10 +129,17 @@ export class AmapWebClient {
       this.audit.record(endpoint, tool, params, start, 'ok', count, `返回 ${count} 项`);
       return { json };
     } catch (error) {
-      if (error instanceof Error && error.name === 'TimeoutError') summary = '请求超时';
+      const timedOut = error instanceof Error && error.name === 'TimeoutError';
+      const transport = error instanceof TypeError && summary === '请求失败';
+      if (timedOut) summary = '请求超时';
+      else if (transport) summary = '连接中断';
+      else if (error instanceof SyntaxError) summary = '上游返回格式异常';
       this.audit.record(endpoint, tool, params, start, 'error', 0, summary);
-      if (retry && /10021|10019|10020|10004|10044/.test(summary)) {
-        await wait(450);
+      if (
+        retry &&
+        (timedOut || transport || /10021|10019|10020|10004|10044|HTTP 50[234]/.test(summary))
+      ) {
+        await wait(650);
         return this.request(endpoint, tool, params, image, false);
       }
       throw error instanceof ServiceError ? error : amapError();
@@ -323,7 +333,7 @@ export class AmapWebClient {
   async staticMap(origin: GeoPoint, target: GeoPoint, points: GeoPoint[]) {
     // Draw only the selected provider path. The vendor fits all markers and retains its attribution.
     const markers = `mid,0x126752,A:${position(origin)}|mid,0xAE491D,B:${position(target)}`;
-    const params: Record<string, string | number> = { size: '650*440', scale: 2, markers };
+    const params: Record<string, string | number> = { size: '650*440', scale: 1, markers };
     if (points.length > 1) {
       const sparse = points.filter(
         (_, i) => i % Math.ceil(points.length / 125) === 0 || i === points.length - 1,

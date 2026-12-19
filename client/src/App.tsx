@@ -64,8 +64,9 @@ function currentPage(): Page {
 }
 
 export default function App() {
+  const embeddedMode = document.querySelector<HTMLMetaElement>('meta[name="silver-search"]')?.content;
   const [ready, set] = useState<Ready>(() => ({
-    meta: localMetadata,
+    meta: { ...localMetadata, live: embeddedMode === 'live' },
     first: api.demo('hz-cuiyuan'),
     second: api.demo('hz-liangzhu'),
   }));
@@ -77,6 +78,7 @@ export default function App() {
     storeLocal('large', large ? 'yes' : 'no');
   }, [large]);
   useEffect(() => {
+    if (embeddedMode === 'live' || embeddedMode === 'demo') return;
     const controller = new AbortController(),
       s = controller.signal;
     fail(false);
@@ -89,7 +91,7 @@ export default function App() {
         if (!s.aborted) fail(true);
       });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, embeddedMode]);
   return (
     <>
       {error && (
@@ -371,7 +373,7 @@ function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; tog
         </div>
         {page === 'home' && ready.meta.live && (
           <p id="searchprivacy" className="fine searchprivacy">
-            仅查公共地点，查询经新加坡服务器发送给高德。请勿填门牌号或电话。
+            限公共地点 · 经新加坡服务器查询高德，请勿输入私密信息。
           </p>
         )}
         {page !== 'visit' && <ModeBar id={id} speed={speed} choose={chooseMode} edit={edit} />}
