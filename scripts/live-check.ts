@@ -153,6 +153,7 @@ const lines = [
   '运行 `npm run study -- --confirm-live` 将重新检索并更新本页及同名 JSON。文件仅保留预先公开列明的起点、衍生数量、时间和接口统计，不保留用户输入、地点令牌、坐标、地图图片或上游响应。',
   '',
 ];
+if (!usable.length) throw new Error('没有取得任何有效地点，保留已有复核文件。');
 mkdirSync('docs', { recursive: true });
 writeFileSync(
   'docs/live-check.json',
@@ -164,4 +165,3 @@ writeFileSync(
 );
 writeFileSync('docs/live-check.md', lines.join('\n'));
 console.info('finished', usable.length, total, calls, failures);
-if (!usable.length) process.exitCode = 1;

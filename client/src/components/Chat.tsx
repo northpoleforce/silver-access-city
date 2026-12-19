@@ -141,13 +141,31 @@ export function Chat({
         {pending && <Waiting text="正在核对这次查询…" />}
       </div>
       {!pending && prompts.length > 0 && (
-        <div className="prompts">
-          {prompts.map((p) => (
-            <button key={p} onClick={() => ask(p)}>
-              {p}
-            </button>
-          ))}
-        </div>
+        <>
+          <div className="narrow-questions">
+            <select
+              value=""
+              aria-label="选择常用问题填入下方"
+              onChange={(e) => {
+                if (e.target.value) input(e.target.value);
+              }}
+            >
+              <option value="">选择常用问题，再点发送</option>
+              {prompts.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="prompts">
+            {prompts.map((p) => (
+              <button key={p} onClick={() => ask(p)}>
+                {p}
+              </button>
+            ))}
+          </div>
+        </>
       )}
       <form
         className="chatinput"
@@ -161,7 +179,7 @@ export function Chat({
           maxLength={500}
           value={value}
           onChange={(e) => input(e.target.value)}
-          placeholder="例如，去药店有天桥吗？"
+          placeholder="买药要走多久？"
         />
         <button className="primary" aria-label="发送问题" disabled={pending || !value.trim()}>
           <ArrowUp size={22} />

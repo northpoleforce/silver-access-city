@@ -95,7 +95,7 @@ main:focus {
   outline: none;
 }
 ::placeholder {
-  color: #687b73;
+  color: #556e64;
   opacity: 1;
 }
 input:not([type='checkbox'], [type='range']),
@@ -527,7 +527,7 @@ nav [aria-current] {
   top: 8px;
   left: 8px;
   padding: 2px 6px;
-  background: #ffffffed;
+  background: #fff;
   border-radius: 5px;
   font-size: 0.78rem;
 }
@@ -540,7 +540,7 @@ nav [aria-current] {
   bottom: 12px;
   font-size: 0.81rem;
   color: #3d5949;
-  background: #ffffffed;
+  background: #fff;
   padding: 0.25rem 0.58rem;
   border-radius: 6px;
 }
@@ -857,6 +857,7 @@ progress::-moz-progress-bar {
   opacity: 0.72;
 }
 .dialoginner {
+  background: #fff;
   max-height: 90dvh;
   display: flex;
   flex-direction: column;
@@ -2261,4 +2262,64 @@ progress::-moz-progress-bar {
 .familycard a {
   display: flex;
   width: 100%;
+}
+
+.narrow-questions {
+  display: none;
+}
+@media (max-height: 690px), (max-width: 420px) {
+  .chatbox .prompts {
+    display: none;
+  }
+  .narrow-questions {
+    display: block;
+    margin: 0 0.85rem;
+  }
+  .narrow-questions select {
+    background: #f0f6f1;
+    color: var(--pine);
+    font-size: 0.91rem;
+    font-weight: 600;
+  }
+  .chatinput {
+    background: #fff;
+  }
+  .locationpanel > .link {
+    background-color: white;
+  }
+}
+@media (max-height: 520px) {
+  .assistant .modalhead {
+    padding-block: 0.25rem;
+  }
+  .assistant .chatplace {
+    display: none;
+  }
+  .assistant .chatbox {
+    height: calc(92dvh - 3rem);
+  }
+  .assistant .chatinput {
+    padding-block: 0.28rem;
+  }
+}
+@media (max-width: 850px) {
+  body:has(dialog[open]) .mast nav {
+    visibility: hidden;
+  }
+}
+
+.studyprofile {
+  display: block;
+}
+.studyprofile select {
+  margin-top: 0.32rem;
+}
+.studydata > * + * {
+  margin-top: 0.85rem;
+}
+.studydata .barline:nth-of-type(4) progress::-webkit-progress-value {
+  background: #83541f;
+}
+.studydata .barline:nth-of-type(4) progress::-moz-progress-bar {
+  background: #83541f;
 }

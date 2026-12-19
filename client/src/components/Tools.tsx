@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import study from '../../../docs/live-check.json';
 import {
   ArrowRight,
   Calculator,
@@ -34,7 +35,7 @@ export function ToolMenu({ go }: { go: (t: Tool) => void }) {
       {[
         { k: 'calc', Icon: Calculator, note: '知道距离，就能自己算时间' },
         { k: 'grid', Icon: Grid3X3, note: '找出适合优先实地查看的片区' },
-        { k: 'benchmark', Icon: ChartNoAxesColumn, note: '比较 35 条样例的直线与路线估算' },
+        { k: 'benchmark', Icon: ChartNoAxesColumn, note: '十城高德检索与固定样例复算' },
         { k: 'evidence', Icon: ClipboardList, note: '查看假设、数据缺口与高德请求' },
       ].map(({ k, Icon, note }) => (
         <button key={k} onClick={() => go(k as Tool)}>
@@ -351,7 +352,110 @@ export function Grid({ r }: { r: EvaluationResult }) {
     </div>
   );
 }
-export function Benchmark({ id }: { id: SeniorPersonaId }) {
+export function Benchmark({ id: initial }: { id: SeniorPersonaId }) {
+  const [live, showLive] = useState(true);
+  const [id, choose] = useState(initial);
+  const stats = study.stats.find((v) => v.id === id)!;
+  const cases: Array<{
+    city: string;
+    district: string;
+    name: string;
+    status: string;
+    result?: {
+      routes: number;
+      stepHints: number;
+      methods: Array<{ id: string; straight: number; adjusted: number; rest3: number }>;
+      driving: number;
+      coverage: string;
+    };
+  }> = study.samples;
+  const count = cases.filter((c) => c.status === 'OK').length;
+  const hints = cases.reduce((n, c) => n + (c.result?.stepHints ?? 0), 0);
+  return (
+    <div className="modalbody benchmark">
+      <div role="group" aria-label="对照数据来源" className="switch">
+        <button aria-pressed={live} onClick={() => showLive(true)}>
+          十城高德记录
+        </button>
+        <button aria-pressed={!live} onClick={() => showLive(false)}>
+          固定示例
+        </button>
+      </div>
+      <label className="studyprofile">
+        按默认步速比较
+        <select value={id} onChange={(e) => choose(e.target.value as SeniorPersonaId)}>
+          {Object.values(SENIOR_PERSONAS).map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name} · {p.walkingSpeedMps} 米/秒
+            </option>
+          ))}
+        </select>
+      </label>
+      {live ? (
+        <div className="studydata">
+          <h3>家人路上歇 3 分钟，会差多少？</h3>
+          <p className="fine">
+            采集于 {timeLabel(study.started).split(' ')[0]} · {count} 个公共小区，共 {study.total}{' '}
+            条高德步行路线。以下为采集时的记录。
+          </p>
+          {(
+            [
+              ['同速直线', stats.straight],
+              ['换成步行路线', stats.walk],
+              ['计入障碍提示', stats.adjusted],
+              ['再歇 3 分钟', stats.rest3],
+            ] as const
+          ).map(([label, n]) => (
+            <div className="barline" key={label}>
+              <span>{label}</span>
+              <progress aria-label={label + '达标条数'} max={study.total || 1} value={n} />
+              <b>{n}</b>
+            </div>
+          ))}
+          <p className="subtle" aria-live="polite">
+            按{SENIOR_PERSONAS[id].name}估算，直线 15 分钟内的 {stats.straight} 条里，有 {stats.loss}{' '}
+            条按实际路网与障碍规则计算后未达标。中途歇 3 分钟又有 {stats.adjusted - stats.rest3} 条超时。
+          </p>
+          <p>
+            本批有 {hints}{' '}
+            条指令提示天桥、地道或台阶。地图可能漏记高差，请实地核查。没有实走真值，不能由此推断准确率。
+          </p>
+          <details>
+            <summary>逐点查看怎么变化</summary>
+            <p className="fine">
+              每处仅取已取得的代表路线，按同一套规则重算。样本数量和起点不同，不做城市排名。
+            </p>
+            {cases.map((c) => {
+              const m = c.result?.methods.find((v) => v.id === id);
+              return (
+                <div className="case" key={c.city}>
+                  <b>
+                    {c.city} · {c.name}
+                  </b>
+                  {m ? (
+                    <p>
+                      取得 {c.result?.routes}/5 条。直线达标 {m.straight} 条，按路网与障碍 {m.adjusted}{' '}
+                      条，计入休息后 {m.rest3} 条。
+                    </p>
+                  ) : (
+                    <p>起点没有确认或本次未取得数据。</p>
+                  )}
+                </div>
+              );
+            })}
+          </details>
+          <p className="fine">
+            成功评估关联 {study.calls} 次高德请求，含 {study.failures}{' '}
+            次失败，每次重试计入总数。不含后续底图。采集过程限定住宅名称、城市与行政区，按每类一条代表路线统计。
+          </p>
+        </div>
+      ) : (
+        <DemoBenchmark id={id} />
+      )}
+    </div>
+  );
+}
+function DemoBenchmark({ id }: { id: SeniorPersonaId }) {
   const b = api.benchmark(id);
   const [all, toggle] = useState(false);
   return (

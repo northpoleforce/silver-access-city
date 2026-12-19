@@ -6,7 +6,11 @@ export async function runAccessibilityReview() {
   });
   return {
     passes: result.passes.length,
-    incomplete: result.incomplete.map((x) => x.id),
+    incomplete: result.incomplete.map((x) => ({
+      id: x.id,
+      nodes: x.nodes.map((v) => v.target).slice(0, 12),
+      reason: x.nodes[0]?.failureSummary,
+    })),
     violations: result.violations.map((v) => ({
       id: v.id,
       reason: v.help,
