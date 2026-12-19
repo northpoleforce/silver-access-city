@@ -7,200 +7,172 @@ import {
   compareLocations,
   evaluateLocation,
   runStraightVsRealBenchmark,
+  searchPlaces,
 } from '../../server/src/spatialEngine.js';
 import { generateEvaluationMarkdownReport } from '../../shared/src/reports.js';
 
-const PersonaSchema = z
+const server = new McpServer({ name: 'silver-access-city-amap-mcp', version: '2.0.0' });
+const name = z.string().trim().min(2).max(100);
+const city = z.string().trim().max(30).optional();
+const placeId = z
+  .string()
+  .uuid()
+  .optional()
+  .describe('从 silver_find_places 取得的候选令牌，15 分钟内有效，须同时传入对应名称');
+const source = z
+  .enum(['live', 'demo'])
+  .optional()
+  .describe('demo 仅取固定示例，live 仅查询高德。省略时按服务端配置选择。');
+const personaId = z
   .enum(['active_elder', 'slow_cane', 'wheelchair_assisted', 'cardio_priority'])
   .default('slow_cane');
-
-const server = new McpServer({
-  name: 'silver-access-city-amap-mcp',
-  version: '2.0.0',
-});
+const profile = { personaId, speed: z.number().min(0.2).max(2).optional() };
+const location = { address: name.describe('具体公共小区或出入口名称'), city, source, placeId };
+function response(data: unknown) {
+  return {
+    content: [
+      { type: 'text' as const, text: typeof data === 'string' ? data : JSON.stringify(data, null, 2) },
+    ],
+  };
+}
+server.tool(
+  'silver_find_places',
+  '查询同名地点。展示所在区、名称及类别，用户确认后再评估。只用公共地名，不收门牌。',
+  {
+    query: name,
+    city,
+  },
+  async ({ query, city }) => response({ source: 'live_amap', places: await searchPlaces(query, city) }),
+);
 
 server.tool(
   'silver_evaluate_location',
-  '基于高德空间智能评估指定小区/养老院的适老化 15 分钟生活圈综合得分、步行天桥阻力、普通驾车到医院的时间与天气护航建议',
+  '生成包含步行、医院车程、天气、现场清单与来源的适老化生活圈报告。',
   {
-    address: z.string().describe('小区、养老院或具体街道地址，例如：杭州市西湖区翠苑一区'),
-    city: z.string().optional().describe('可选城市名称，例如：杭州市'),
-    personaId: PersonaSchema.describe(
-      '长辈画像：active_elder | slow_cane | wheelchair_assisted | cardio_priority',
-    ),
+    ...location,
+    ...profile,
   },
-  async ({ address, city, personaId }) => {
-    const result = await evaluateLocation({ address, city, personaId });
-    return {
-      content: [
-        {
-          type: 'text',
-          text: generateEvaluationMarkdownReport(result),
-        },
-      ],
-    };
-  },
+  async (args) => response(generateEvaluationMarkdownReport(await evaluateLocation(args))),
 );
 
 server.tool(
   'silver_compare_two_locations',
-  '对比两处候选小区或康养项目的适老化五维空间指标，输出决定性差距（天桥数、医院车程、买菜步行体感）',
+  '按共同路线和同一出行偏好比较两处住址。覆盖不足时保留差异，暂停排名。',
   {
-    leftAddress: z.string().describe('方案 A 地址'),
-    rightAddress: z.string().describe('方案 B 地址'),
-    personaId: PersonaSchema,
+    leftAddress: name,
+    rightAddress: name,
+    leftPlaceId: placeId,
+    rightPlaceId: placeId,
+    source,
+    ...profile,
   },
-  async ({ leftAddress, rightAddress, personaId }) => {
-    const cmp = await compareLocations({ leftAddress, rightAddress, personaId });
-    const summary = {
-      source: cmp.left.dataSourceMode,
-      headlineInsight: cmp.headlineInsight,
-      winner: cmp.winner,
-      scoreDelta: cmp.scoreDelta,
-      left: {
-        address: cmp.left.queryAddress,
-        score: cmp.left.coverage === 'insufficient' ? null : cmp.left.overallScore,
-        grade: cmp.left.grade,
-      },
-      right: {
-        address: cmp.right.queryAddress,
-        score: cmp.right.coverage === 'insufficient' ? null : cmp.right.overallScore,
-        grade: cmp.right.grade,
-      },
-      dimensionDeltas: cmp.dimensionDeltas,
-      decisiveDiffs: cmp.decisiveDiffs,
-    };
-    return {
-      content: [{ type: 'text', text: JSON.stringify(summary, null, 2) }],
-    };
+  async (args) => {
+    const { left, right, headlineInsight, winner, scoreDelta, dimensionDeltas, decisiveDiffs } =
+      await compareLocations(args);
+    const view = (r: typeof left) => ({
+      address: r.queryAddress,
+      score: r.overallScore,
+      grade: r.grade,
+      coverage: r.coverage,
+    });
+    return response({
+      source: left.dataSourceMode,
+      headlineInsight,
+      winner,
+      scoreDelta,
+      left: view(left),
+      right: view(right),
+      dimensionDeltas,
+      decisiveDiffs,
+    });
   },
 );
-
 server.tool(
   'silver_walking_barrier_audit',
-  '专项审计候选小区周边日常高频路线中的人行天桥、地下通道、台阶与绕行陷阱（直线距离误判检测）',
+  '查看天桥、地下通道、台阶及绕行提示。缺少提示时仍需现场核实。',
   {
-    address: z.string().describe('目标地址'),
-    personaId: PersonaSchema,
+    ...location,
+    ...profile,
   },
-  async ({ address, personaId }) => {
-    const res = await evaluateLocation({ address, personaId });
-    const payload = res.walkingAudits.map((w) => ({
-      targetName: w.targetName,
-      straightDistanceMeters: w.straightDistanceMeters,
-      walkingDistanceMeters: w.walkingDistanceMeters,
-      detourRatio: w.detourRatio,
-      overpassCount: w.overpassCount,
-      underpassCount: w.underpassCount,
-      elderEquivalentMinutes: w.elderEquivalentMinutes,
-      kneeFriendlyScore: w.kneeFriendlyScore,
-      accessStatus: w.accessStatus,
-      straightLineMisjudged: w.straightLineMisjudged,
-      barriers: w.barriers.map((b) => `${b.label}(+${b.penaltyMinutes}分钟): ${b.instruction}`),
-    }));
-    return {
-      content: [
-        {
-          type: 'text',
-          text: JSON.stringify(
-            { source: res.dataSourceMode, routes: payload, notice: '仍需核实电梯及通行条件' },
-            null,
-            2,
-          ),
-        },
-      ],
-    };
+  async (args) => {
+    const r = await evaluateLocation(args);
+    return response({
+      source: r.dataSourceMode,
+      routes: r.walkingAudits.map((a) => ({
+        targetName: a.targetName,
+        straightDistanceMeters: a.straightDistanceMeters,
+        walkingDistanceMeters: a.walkingDistanceMeters,
+        detourRatio: a.detourRatio,
+        elderEquivalentMinutes: a.elderEquivalentMinutes,
+        accessStatus: a.accessStatus,
+        within15: a.isWithin15MinElderReal,
+        overpassCount: a.overpassCount,
+        underpassCount: a.underpassCount,
+        barriers: a.barriers.map((b) => ({
+          label: b.label,
+          extraMinutes: b.penaltyMinutes,
+          instruction: b.instruction,
+        })),
+      })),
+      notice: r.limitations.slice(0, 2),
+    });
   },
 );
-
 server.tool(
   'silver_emergency_lifeline_check',
-  '评估至候选医院的普通驾车时间，不能推断急救响应，急症请立即拨打当地急救电话',
-  {
-    address: z.string().describe('目标地址'),
-    city: z.string().optional(),
-  },
-  async ({ address, city }) => {
-    const res = await evaluateLocation({ address, city, personaId: 'cardio_priority' });
-    return {
-      content: [
-        {
-          type: 'text',
-          text: JSON.stringify(
-            {
-              source: res.dataSourceMode,
-              hospitals: res.emergencyRoutes,
-              notice: '普通驾车时间，不代表急救响应',
-            },
-            null,
-            2,
-          ),
-        },
-      ],
-    };
+  '仅向普通就医出行提供医院驾车时间。遇急症立即拨当地急救电话，不能据此推断急救响应。',
+  location,
+  async (args) => {
+    const r = await evaluateLocation({ ...args, personaId: 'cardio_priority' });
+    return response({
+      source: r.dataSourceMode,
+      hospitals: r.emergencyRoutes.map(({ name, drivingMinutes, drivingDistanceMeters }) => ({
+        name,
+        drivingMinutes,
+        drivingDistanceMeters,
+      })),
+      notice: r.limitations.at(-1),
+    });
   },
 );
-
 server.tool(
   'silver_weather_care_brief',
-  '结合高德实时气象预报与小区实际空间阻力，生成针对长辈的防滑/防寒/防暑出行窗口与子女关怀文案',
+  '根据实况、预报及路线提示生成出门提醒和家人转发文案。',
   {
-    address: z.string().describe('目标地址'),
-    personaId: PersonaSchema,
+    ...location,
+    ...profile,
   },
-  async ({ address, personaId }) => {
-    const res = await evaluateLocation({ address, personaId });
-    return {
-      content: [
-        {
-          type: 'text',
-          text: JSON.stringify({ source: res.dataSourceMode, weather: res.weatherCare }, null, 2),
-        },
-      ],
-    };
+  async (args) => {
+    const r = await evaluateLocation(args);
+    return response({
+      source: r.dataSourceMode,
+      weather: r.weatherCare,
+      notice: '请复核发布时间和本地预警。',
+    });
   },
 );
-
 server.tool(
   'silver_community_blindspot_scan',
-  '面向民政/街道办进行 3x3 或 4x4 社区网格适老服务补盲扫描，输出供实地调查的直线距离线索',
+  '列出 3×3 或 4×4 网格内需要先走访的地方，直线接近度不代表服务缺口。',
   {
-    districtAddress: z.string().describe('街道或片区中心地址'),
+    districtAddress: name,
+    placeId,
+    source,
     gridSize: z.union([z.literal(3), z.literal(4)]).default(3),
   },
-  async ({ districtAddress, gridSize }) => {
-    const res = await analyzeBlindSpots({ districtAddress, gridSize });
-    return {
-      content: [
-        {
-          type: 'text',
-          text: JSON.stringify({ source: res.dataSourceMode, summary: res.summary }, null, 2),
-        },
-      ],
-    };
+  async (args) => {
+    const r = await analyzeBlindSpots(args);
+    return response({
+      source: r.dataSourceMode,
+      summary: r.summary,
+      notice: '不含人口、实地测量与边界外设施。',
+    });
   },
 );
-
 server.tool(
   'silver_straight_vs_real_benchmark',
-  '运行 8 城 35 条固定示例，展示 1km 阈值、同步速直线与路径估算分歧，不代表实测准确率',
-  {
-    personaId: PersonaSchema,
-  },
-  async ({ personaId }) => {
-    const res = runStraightVsRealBenchmark(personaId);
-    return {
-      content: [{ type: 'text', text: JSON.stringify(res, null, 2) }],
-    };
-  },
+  '用 8 城 35 条固定样例拆分直线、路网和障碍的影响。分歧不能解释为现实误判率。',
+  { personaId },
+  async ({ personaId }) => response({ source: 'demo', ...runStraightVsRealBenchmark(personaId) }),
 );
-
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-}
-
-main().catch((err) => {
-  console.error('[silver-access-city-mcp] fatal error:', err);
-  process.exit(1);
-});
+await server.connect(new StdioServerTransport());

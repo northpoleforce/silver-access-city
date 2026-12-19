@@ -1,3 +1,4 @@
+import type { Anchor } from '../../shared/src/assessment.js';
 import type { GeoPoint, PlaceCandidate } from '../../shared/src/types.js';
 import type { RawAmapWalkingStep } from '../../shared/src/barrierParser.js';
 import type { RawWeatherInput } from '../../shared/src/weatherGuard.js';
@@ -5,6 +6,12 @@ import { AuditLogger } from './auditLogger.js';
 import { locationWarning } from '../../shared/src/safety.js';
 import { ServiceError, amapError } from './errors.js';
 
+function checkPublicAddress(query: string, city: string) {
+  const warning = locationWarning(query) ?? locationWarning(city);
+  if (warning) throw new ServiceError(warning);
+  if (query.trim().length < 2 || query.length > 100 || city.length > 30)
+    throw new ServiceError('请输入具体的公共地点和可选城市。');
+}
 const BASE = 'https://restapi.amap.com';
 const str = (x: unknown) =>
   Array.isArray(x)
@@ -31,7 +38,6 @@ function coordinates(value: unknown): GeoPoint | undefined {
   return { lng, lat };
 }
 export const position = (p: GeoPoint) => `${p.lng.toFixed(6)},${p.lat.toFixed(6)}`;
-import type { Anchor } from '../../shared/src/assessment.js';
 export interface Candidate extends Anchor {
   kind: PlaceCandidate['kind'];
   address: string;
@@ -147,6 +153,7 @@ export class AmapWebClient {
     }
   }
   async geocode(address: string, city = ''): Promise<Anchor> {
+    checkPublicAddress(address, city);
     const { json } = await this.request('/v3/geocode/geo', '地址解析', { address, city });
     const first = json.geocodes?.[0];
     const location = coordinates(first?.location);
@@ -175,6 +182,7 @@ export class AmapWebClient {
     };
   }
   async inputTips(keywords: string, city = ''): Promise<Candidate[]> {
+    checkPublicAddress(keywords, city);
     const { json } = await this.request('/v3/assistant/inputtips', '地点候选', {
       keywords,
       city,
