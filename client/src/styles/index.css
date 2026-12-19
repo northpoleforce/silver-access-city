@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #F6F8F7;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EDF2F0;
+  --border-hairline: #D8E2DE;
+  --border-strong: #B6C7C1;
+  --ink-primary: #132623;
+  --ink-secondary: #435A55;
+  --ink-muted: #6C807B;
+  --accent-safe: #0F766E;
+  --accent-safe-bg: #E6F4F1;
+  --accent-warn: #B86510;
+  --accent-warn-bg: #FDF3E7;
+  --accent-danger: #C4332B;
+  --accent-danger-bg: #FCECEB;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* 长辈大字关怀模式（Subject-Authentic Accessibility Feature） */
+html.senior-large-font {
+  font-size: 17px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #C5D3CE;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9DB2AB;
+}
+
+/* Range slider crisp styling */
+input[type="range"].weight-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 999px;
+  background: #D8E2DE;
+  outline: none;
+}
+
+input[type="range"].weight-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #0F766E;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 3px rgba(19, 38, 35, 0.25);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
