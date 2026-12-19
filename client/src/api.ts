@@ -79,9 +79,10 @@ async function request<T>(
     if (!response.ok) throw new Error(data.error || '查询未完成，请检查地点。');
     return data;
   } catch (error) {
-    if (controller.signal.aborted) throw new Error('这次查询已取消或用时过长，请稍后重试。');
+    if (controller.signal.aborted)
+      throw new Error('这次查询已取消或用时过长，请稍后重试。', { cause: error });
     if (error instanceof TypeError || error instanceof SyntaxError)
-      throw new Error('连接未完成，请检查网络后重试。');
+      throw new Error('连接未完成，请检查网络后重试。', { cause: error });
     throw error;
   } finally {
     clearTimeout(timeout);

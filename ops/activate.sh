@@ -45,13 +45,17 @@ rollback() {
     nginx -t && systemctl reload nginx
     exit 1
 }
+printf '%s\n' "$rev" > dist/server/REVISION
+chmod 0644 dist/server/REVISION
 trap rollback ERR
 install -m 644 "ops/$unit" "$service"
 systemctl daemon-reload
 point_at "$release"
 systemctl enable "$unit"
 systemctl restart "$unit"
-curl --retry 6 --retry-delay 1 --retry-connrefused --max-time 4 -fsS http://127.0.0.1:3127/api/health | grep -F '"liveAmapConfigured":true'
+health="$(curl --retry 6 --retry-delay 1 --retry-connrefused --max-time 4 -fsS http://127.0.0.1:3127/api/health)"
+grep -F '"liveAmapConfigured":true' <<< "$health"
+grep -F "\"revision\":\"$rev\"" <<< "$health" >/dev/null
 curl -fsS http://127.0.0.1:3127/ | grep -q '银龄'
 if ! cmp -s "ops/$site.conf" "$vhost"; then
     install -m 644 "ops/$site.conf" "$vhost"

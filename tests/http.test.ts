@@ -42,6 +42,7 @@ describe('HTTP 用户流程（无外部服务）', () => {
     expect(health.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
     expect(await health.json()).toMatchObject({
       service: 'silver-access-city',
+      version: '2.0.0',
       liveAmapConfigured: false,
     });
     const m = await (await call('meta')).json();

@@ -89,6 +89,8 @@ const report = z.object({ ...profile, requestId: uuid, otherId: uuid.optional() 
 
 export function createApp() {
   const app = express();
+  const revisionFile = path.resolve('dist/server/REVISION');
+  const revision = fs.existsSync(revisionFile) ? fs.readFileSync(revisionFile, 'utf8').trim() : '';
   app.disable('x-powered-by');
   if (process.env.TRUST_LOCAL_PROXY === '1') app.set('trust proxy', 'loopback');
   app.use(
@@ -124,6 +126,7 @@ export function createApp() {
       status: 'ok',
       service: 'silver-access-city',
       version: '2.0.0',
+      revision: /^[a-f0-9]{7,40}$/.test(revision) ? revision : null,
       liveAmapConfigured: new AmapWebClient().isConfigured,
     }),
   );
