@@ -12,13 +12,14 @@ import { poiLabels } from '../../../shared/src/scoring';
 export function RestEstimate({
   r,
   a,
-  initial = 3,
+  minutes,
+  change,
 }: {
   r: EvaluationResult;
   a: WalkingRouteAudit;
-  initial?: number;
+  minutes: number;
+  change: (value: number) => void;
 }) {
-  const [minutes, change] = useState(initial);
   const estimate = withRest(r, a, minutes);
   return (
     <div className="restestimate">

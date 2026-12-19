@@ -102,6 +102,33 @@ describe('家庭端完整旅程', () => {
     expect(dialog().getByText('17.1 分钟')).toBeTruthy();
     expect(network).not.toHaveBeenCalled();
   });
+  it('复制路线包含助手试算与用户调整后的休息时长，标注来源及未走通结果', async () => {
+    const user = open();
+    await user.click(button(/^社区医疗/));
+    await user.click(dialog().getByRole('button', { name: '记实走用时' }));
+    await user.click(button('未走通'));
+    await user.click(button('护航助手'));
+    await user.type(dialog().getByRole('textbox'), '社区门诊歇五分钟呢？{Enter}');
+    await user.click(await dialog().findByRole('button', { name: '打开路线详情' }));
+    await user.click(dialog().getByRole('button', { name: '复制路线提醒' }));
+    const original = await navigator.clipboard.readText();
+    for (const label of [
+      '演示样例',
+      '示例练习',
+      '未走通',
+      '14.1 分钟',
+      '歇 5 分钟',
+      '19.1 分钟',
+      '北京时间',
+    ])
+      expect(original).toContain(label);
+    await user.click(dialog().getByRole('button', { name: '多休息一分钟' }));
+    await user.click(dialog().getByRole('button', { name: '复制路线提醒' }));
+    const modified = await navigator.clipboard.readText();
+    expect(modified).toContain('歇 6 分钟，单程约 20.1 分钟');
+    expect(modified).not.toContain('19.1 分钟');
+    expect(network).not.toHaveBeenCalled();
+  });
   it('核查默认不存储，选择保存后可撤回，再切换地点不会借用上次答案', async () => {
     const user = open();
     await user.click(button('现场核查'));

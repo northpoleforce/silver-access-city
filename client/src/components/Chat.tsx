@@ -57,7 +57,7 @@ export function Chat({
             requestAnimationFrame(() => inputField.current?.focus());
           }}
         >
-          结束提示，重新咨询日常出行
+          重新咨询日常出行
         </button>
       </div>
     );

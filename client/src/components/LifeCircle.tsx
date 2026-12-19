@@ -16,7 +16,13 @@ import {
 import { poiLabels, walkCategories } from '../../../shared/src/scoring';
 import { routeSummary, sourceText } from '../../../shared/src/analysis';
 import { timeLabel } from '../../../shared/src/reports';
-import { observationKey, observationText, restSummary, blocked } from '../../../shared/src/fieldNotes';
+import {
+  observationKey,
+  observationText,
+  restSummary,
+  blocked,
+  withRest,
+} from '../../../shared/src/fieldNotes';
 import { RestEstimate } from './FieldLog';
 import type { EvaluationResult, VisitRecord } from '../../../shared/src/types';
 import {
@@ -181,6 +187,19 @@ export function RouteDetails({
     live = r.dataSourceMode === 'live_amap';
   const observed = record.walks?.[observationKey(a)];
   const [showSteps, show] = useState(false);
+  const [rests, setRests] = useState<Record<number, number>>({});
+  const minutes = rests[index] ?? (restTrial?.target === a.targetId ? restTrial.minutes : 3);
+  const trial = withRest(r, a, minutes);
+  const reminder = [
+    `${sourceText(r)}。${timeLabel(r.evaluatedAt)}（北京时间）`,
+    `从${r.queryAddress}到${a.targetName}，按${r.persona.name}每秒 ${r.persona.walkingSpeedMps} 米估算。`,
+    observed && `${live ? '个人记录' : '示例练习'} · ${observationText(observed)}`,
+    `路线约 ${a.walkingDistanceMeters} 米，不含休息约 ${a.elderEquivalentMinutes} 分钟。`,
+    minutes > 0 && `途中歇 ${minutes} 分钟，单程约 ${trial.total} 分钟。`,
+    liftWarning(a) ? '出发前先核实坡道和电梯。' : '地图信息可能遗漏台阶或坡道，请先核实入口与路况。',
+  ]
+    .filter(Boolean)
+    .join('\n');
   return (
     <div className="modalbody details">
       <div className="line spread">
@@ -235,7 +254,8 @@ export function RouteDetails({
         key={a.targetId}
         r={r}
         a={a}
-        initial={restTrial?.target === a.targetId ? restTrial.minutes : undefined}
+        minutes={minutes}
+        change={(value) => setRests({ ...rests, [index]: value })}
       />
       {a.barriers.length > 0 ? (
         <ul className="barriers">
@@ -282,10 +302,7 @@ export function RouteDetails({
           <Footprints size={18} />
           记实走用时
         </button>
-        <CopyButton
-          label="复制路线提醒"
-          text={`${sourceText(r)}。从${r.queryAddress}到${a.targetName}，按${r.persona.name}每秒 ${r.persona.walkingSpeedMps} 米，去程约 ${a.walkingDistanceMeters} 米、${a.elderEquivalentMinutes} 分钟。${observed ? observationText(observed) : ''}${liftWarning(a) ? '先核实坡道和电梯。' : '请确认入口与路况。'}`}
-        />
+        <CopyButton key={reminder} label="复制路线提醒" text={reminder} />
       </div>
     </div>
   );
