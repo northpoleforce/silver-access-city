@@ -1,445 +1,419 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  Activity,
   ArrowLeftRight,
-  BarChart3,
-  Bot,
-  Building2,
-  Compass,
-  KeyRound,
-  Loader2,
+  ChevronDown,
+  CircleHelp,
+  ClipboardCheck,
+  House,
+  LayoutGrid,
   MapPin,
+  MessageCircle,
   Search,
   Type,
 } from 'lucide-react';
-import { INSTITUTION_SCENARIOS, SENIOR_PERSONAS } from '../../shared/src/scoring';
+import { SENIOR_PERSONAS } from '../../shared/src/scoring';
+import { reprofile } from '../../shared/src/analysis';
 import type {
-  CompareResult,
+  AgentChatResponse,
   EvaluationResult,
-  InstitutionScenarioId,
+  ScoreWeights,
   SeniorPersonaId,
+  VisitRecord,
 } from '../../shared/src/types';
-import { api, loadRuntimeKeys, type HealthStatus, type MetaPayload, type RuntimeKeysConfig } from './api';
-import { SpatialMap } from './components/SpatialMap';
-import { EvaluationPanel } from './components/EvaluationPanel';
-import { CompareView } from './components/CompareView';
-import { BlindSpotView } from './components/BlindSpotView';
-import { BenchmarkView } from './components/BenchmarkView';
-import { CareAgentDrawer } from './components/CareAgentDrawer';
-import { ApiAuditDrawer } from './components/ApiAuditDrawer';
-import { SettingsModal } from './components/SettingsModal';
+import { api, msg, readLocal, storeLocal, type Meta } from './api';
+import { Dialog, ModeBar, Notice, Waiting } from './components/Common';
+import { LocationPicker } from './components/LocationPicker';
+import { LifeCircle, RouteDetails, CareInfo } from './components/LifeCircle';
+import { Chat } from './components/Chat';
+import { Compare } from './components/Compare';
+import { Preferences } from './components/Preferences';
+import { PrintReport, readVisit, Share, VisitList, visitKey } from './components/Visits';
+import {
+  Benchmark,
+  CalculatorView,
+  Evidence,
+  Grid,
+  ToolMenu,
+  toolTitles,
+  type Tool,
+} from './components/Tools';
 
-type NavTab = 'evaluate' | 'compare' | 'blindspot' | 'benchmark';
-
-function downloadTextFile(filename: string, content: string) {
-  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+type Page = 'home' | 'compare' | 'visit';
+type Panel =
+  Tool | 'tools' | 'preferences' | 'chat' | 'share' | 'route' | 'left' | 'right' | 'lookup' | 'samples';
+const pages = [
+  ['home', '生活圈', House],
+  ['compare', '两地对比', ArrowLeftRight],
+  ['visit', '现场核查', ClipboardCheck],
+] as const;
+const titles: Record<Panel, string> = {
+  ...toolTitles,
+  tools: '更多工具',
+  preferences: '步速与评分偏好',
+  chat: '护航助手',
+  share: '分享给家人',
+  route: '路线详情',
+  left: '更换地点 A',
+  right: '选择地点 B',
+  lookup: '查找地点',
+  samples: '选择示例社区',
+};
+type Ready = { meta: Meta; first: EvaluationResult; second: EvaluationResult };
+function currentPage(): Page {
+  return location.hash === '#compare' ? 'compare' : location.hash === '#visit' ? 'visit' : 'home';
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<NavTab>('evaluate');
-  const [seniorLargeFont, setSeniorLargeFont] = useState(false);
-  const [personaId, setPersonaId] = useState<SeniorPersonaId>('slow_cane');
-  const [scenarioId, setScenarioId] = useState<InstitutionScenarioId>('family_home');
-  const [addressInput, setAddressInput] = useState('杭州市西湖区翠苑一区');
-  const [cityInput, setCityInput] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const [health, setHealth] = useState<HealthStatus | null>(null);
-  const [meta, setMeta] = useState<MetaPayload | null>(null);
-  const [runtimeKeys, setRuntimeKeys] = useState<RuntimeKeysConfig>(() => loadRuntimeKeys());
-
-  const [evaluation, setEvaluation] = useState<EvaluationResult | null>(null);
-  const [comparison, setComparison] = useState<CompareResult | null>(null);
-  const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
-
-  const [agentOpen, setAgentOpen] = useState(false);
-  const [auditOpen, setAuditOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-
+  const [ready, set] = useState<Ready>();
+  const [error, fail] = useState('');
+  const [attempt, retry] = useState(0);
+  const [large, makeLarge] = useState(() => readLocal('large') === 'yes');
   useEffect(() => {
-    document.documentElement.classList.toggle('senior-large-font', seniorLargeFont);
-  }, [seniorLargeFont]);
-
+    document.documentElement.classList.toggle('large', large);
+    storeLocal('large', large ? 'yes' : 'no');
+  }, [large]);
   useEffect(() => {
-    api.health().then(setHealth).catch(() => {});
-    api.meta().then(setMeta).catch(() => {});
-  }, []);
-
-  const runEvaluate = async (
-    targetAddress = addressInput,
-    targetCity = cityInput,
-    targetPersona = personaId,
-  ) => {
-    if (!targetAddress.trim()) return;
-    setLoading(true);
-    setError(null);
-    setSelectedRouteId(null);
-    try {
-      const res = await api.evaluate({
-        address: targetAddress.trim(),
-        city: targetCity.trim() || undefined,
-        personaId: targetPersona,
+    const controller = new AbortController(),
+      s = controller.signal;
+    fail('');
+    // Avoid submitting addresses to the mapping service on first load.
+    Promise.all([api.meta(s), api.demo('hz-cuiyuan', s), api.demo('hz-liangzhu', s)])
+      .then(([meta, first, second]) => {
+        if (!s.aborted) set({ meta, first, second });
+      })
+      .catch((e) => {
+        if (!s.aborted) fail(msg(e));
       });
-      setEvaluation(res);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '空间评估失败，请稍后重试');
-    } finally {
-      setLoading(false);
-    }
-  };
+    return () => controller.abort();
+  }, [attempt]);
+  if (!ready)
+    return (
+      <main className="startup">
+        <img width="54" height="54" src="./mark.svg" alt="" />
+        <h1>银龄生活圈</h1>
+        {error ? (
+          <>
+            <Notice>{error}</Notice>
+            <button className="primary" onClick={() => retry(attempt + 1)}>
+              重新加载
+            </button>
+          </>
+        ) : (
+          <Waiting text="正在打开生活圈…" />
+        )}
+      </main>
+    );
+  return <Workspace ready={ready} large={large} toggle={() => makeLarge((v) => !v)} />;
+}
 
+function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; toggle: () => void }) {
+  const [page, changePage] = useState<Page>(currentPage);
+  const [panel, open] = useState<Panel>();
+  const [first, setFirst] = useState(ready.first);
+  const [second, setSecond] = useState<EvaluationResult | undefined>(ready.second);
+  const [id, choose] = useState<SeniorPersonaId>('slow_cane');
+  const [speed, setSpeed] = useState(SENIOR_PERSONAS.slow_cane.walkingSpeedMps);
+  const [weights, setWeights] = useState<ScoreWeights>(SENIOR_PERSONAS.slow_cane.defaultWeights);
+  const [selected, select] = useState(0);
+  const [query, type] = useState('');
+  const [history, update] = useState<Record<string, VisitRecord>>({});
+  const main = useRef<HTMLElement>(null);
+  const r = reprofile(first, id, weights, speed);
+  const other = second ? reprofile(second, id, weights, speed) : undefined;
+  const index = Math.min(selected, r.walkingAudits.length - 1);
+  const record = history[visitKey(r)] ?? readVisit(r);
+  const close = () => open(undefined);
+  function go(p: Page) {
+    close();
+    if (currentPage() !== p) location.hash = p;
+    changePage(p);
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => main.current?.focus({ preventScroll: true }));
+  }
   useEffect(() => {
-    runEvaluate('杭州市西湖区翠苑一区', '', 'slow_cane');
+    const back = () => {
+      close();
+      changePage(currentPage());
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener('hashchange', back);
+    return () => window.removeEventListener('hashchange', back);
   }, []);
-
-  const handlePersonaChange = (nextPersona: SeniorPersonaId) => {
-    setPersonaId(nextPersona);
-    if (activeTab === 'evaluate' && addressInput.trim()) {
-      runEvaluate(addressInput, cityInput, nextPersona);
-    }
+  useEffect(() => {
+    document.title = pages.find((p) => p[0] === page)?.[1] + ' · 银龄无障碍城市';
+  }, [page]);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, []);
+  const chooseMode = (v: SeniorPersonaId) => {
+    if (v === id) return;
+    choose(v);
+    setSpeed(SENIOR_PERSONAS[v].walkingSpeedMps);
+    setWeights(SENIOR_PERSONAS[v].defaultWeights);
   };
-
-  const handleExportEval = async (ev: EvaluationResult) => {
-    try {
-      const { markdown } = await api.exportMarkdownReport('evaluate', ev);
-      downloadTextFile(`银龄适老评估报告_${ev.city}_${ev.queryAddress.slice(0, 12)}.md`, markdown);
-    } catch {
-      setError('导出报告失败');
+  function pick(a: EvaluationResult) {
+    if (panel === 'right') {
+      setSecond(a);
+    } else {
+      if (second && second.dataSourceMode !== a.dataSourceMode) setSecond(undefined);
+      else if (
+        second &&
+        second.location.lat === a.location.lat &&
+        second.location.lng === a.location.lng
+      )
+        setSecond(first);
+      setFirst(a);
+      select(0);
     }
+    type('');
+    close();
+    window.scrollTo(0, 0);
+  }
+  function applyAnswer(a: AgentChatResponse) {
+    if (a.attachedComparison) {
+      const { left, right } = a.attachedComparison;
+      chooseMode(left.persona.id);
+      if (left.requestId !== r.requestId || right.requestId !== other?.requestId) {
+        setFirst(left);
+        setSecond(right);
+        select(0);
+      }
+      go('compare');
+    } else if (a.attachedEvaluation) {
+      chooseMode(a.attachedEvaluation.persona.id);
+      pick(a.attachedEvaluation);
+      go('home');
+    } else if (a.attachedGrid) open('grid');
+    else if (a.intent === 'checklist') go('visit');
+  }
+  const openRoute = () => open('route');
+  const share = () => open('share');
+  const edit = () => open('preferences');
+  const lookup = () => {
+    type('');
+    open('lookup');
   };
-
-  const handleExportCompare = async (cmp: CompareResult) => {
-    try {
-      const { markdown } = await api.exportMarkdownReport('compare', cmp);
-      downloadTextFile(`银龄双选址PK报告_${cmp.left.city}.md`, markdown);
-    } catch {
-      setError('导出对比报告失败');
+  const visit = () => go('visit');
+  const routeProps = { r, index, select, open: openRoute };
+  const visited = r.offlineChecklist.filter((row) => record[row.id]).length;
+  function content(p: Panel): ReactNode {
+    switch (p) {
+      case 'left':
+      case 'right':
+      case 'lookup':
+      case 'samples':
+        return (
+          <LocationPicker
+            meta={ready.meta}
+            example={p === 'samples'}
+            initial={p === 'lookup' ? query : ''}
+            pick={pick}
+            calculate={() => open('calc')}
+            other={p === 'right' ? r : undefined}
+          />
+        );
+      case 'preferences':
+        return (
+          <Preferences
+            r={r}
+            initial={weights}
+            apply={(v, w) => {
+              setSpeed(v);
+              setWeights(w);
+              close();
+            }}
+          />
+        );
+      case 'route':
+        return <RouteDetails {...routeProps} visit={visit} />;
+      case 'share':
+        return <Share r={r} record={record} visit={visit} />;
+      case 'chat':
+        return <Chat r={r} other={other} weights={weights} apply={applyAnswer} />;
+      case 'grid':
+        return <Grid r={r} />;
+      case 'evidence':
+        return <Evidence r={r} />;
+      case 'calc':
+        return <CalculatorView r={r} />;
+      case 'tools':
+        return <ToolMenu go={open} />;
+      case 'benchmark':
+        return <Benchmark id={id} />;
     }
-  };
-
-  const effectiveJsKey = runtimeKeys.amapJsKey || health?.amapJsKey || '';
-  const effectiveJsSec = runtimeKeys.amapJsSecurityCode || health?.amapJsSecurityCode || '';
-  const isLiveConfigured = Boolean(runtimeKeys.amapWebKey || health?.liveAmapConfigured);
-
+  }
   return (
-    <div className="flex min-h-screen flex-col bg-[#F6F8F7] text-[#132623]">
-      {/* Top Civic Cartography Command Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#D8E2DE] bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5">
-          {/* Brand Identity */}
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0F766E] text-white">
-              <Compass className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold tracking-tight text-[#132623]">
-                  银龄无障碍城市
-                </h1>
-                <span className="hidden rounded border border-[#BFE3DC] bg-[#E6F4F1] px-1.5 py-0.5 text-[10px] font-semibold text-[#0F766E] sm:inline-block">
-                  SilverAccess City
-                </span>
-              </div>
-              <p className="text-[11px] text-[#6C807B]">
-                基于高德空间智能的适老化 15 分钟生活圈评估与康养护航 Agent
-              </p>
-            </div>
-          </div>
-
-          {/* Primary Navigation Tabs */}
-          <nav className="flex items-center gap-1 rounded-lg bg-[#EDF2F0] p-1 text-xs">
-            {[
-              { id: 'evaluate' as const, label: '单点诊断', icon: MapPin },
-              { id: 'compare' as const, label: '双房 PK', icon: ArrowLeftRight },
-              { id: 'blindspot' as const, label: '社区补盲', icon: Building2 },
-              { id: 'benchmark' as const, label: '基准实证与商业', icon: BarChart3 },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors ${
-                    active
-                      ? 'bg-white text-[#0F766E] shadow-2xs'
-                      : 'text-[#435A55] hover:text-[#132623]'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {tab.label}
-                </button>
-              );
-            })}
+    <>
+      <a
+        className="skip"
+        href="#workspace"
+        onClick={(e) => {
+          e.preventDefault();
+          main.current?.focus();
+        }}
+      >
+        跳到生活圈内容
+      </a>
+      <header className="mast">
+        <div className="wrap topline">
+          <button className="brand" onClick={() => go('home')}>
+            <img src="./mark.svg" width="41" height="41" alt="" />
+            银龄生活圈
+          </button>
+          <nav aria-label="主导航">
+            {pages.map(([key, label, Icon]) => (
+              <button key={key} aria-current={key === page ? 'page' : undefined} onClick={() => go(key)}>
+                <Icon size={19} />
+                {label}
+                {key === 'visit' && visited > 0 ? <span className="badge">{visited}</span> : null}
+              </button>
+            ))}
+            <button onClick={() => open('tools')}>
+              <LayoutGrid size={18} />
+              更多工具
+              <ChevronDown size={16} />
+            </button>
           </nav>
-
-          {/* Utility Actions */}
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="utilities">
             <button
-              type="button"
-              onClick={() => setSeniorLargeFont((v) => !v)}
-              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-medium transition-colors ${
-                seniorLargeFont
-                  ? 'border-[#0F766E] bg-[#E6F4F1] text-[#0F766E]'
-                  : 'border-[#D8E2DE] bg-white text-[#435A55] hover:bg-[#F6F8F7]'
-              }`}
-              title="切换适老化大字模式"
+              className="fontbtn"
+              aria-pressed={large}
+              aria-label={large ? '标准字模式' : '大字模式'}
+              onClick={toggle}
             >
-              <Type className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">{seniorLargeFont ? '标准字号' : '长辈大字'}</span>
+              <Type size={19} />
+              {large ? '标准字' : '大字'}
+              <span>模式</span>
             </button>
-
-            <button
-              type="button"
-              onClick={() => setAuditOpen(true)}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#D8E2DE] bg-white px-2.5 py-1.5 font-medium text-[#435A55] hover:bg-[#F6F8F7]"
-              title="查看高德 API 调用清单与实时存证日志"
-            >
-              <Activity className="h-3.5 w-3.5 text-[#0F766E]" />
-              <span className="hidden md:inline">高德调用存证</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-medium ${
-                isLiveConfigured
-                  ? 'border-[#BFE3DC] bg-[#E6F4F1] text-[#0F766E]'
-                  : 'border-[#D8E2DE] bg-white text-[#435A55] hover:bg-[#F6F8F7]'
-              }`}
-              title="配置高德 Web/JS Key 切换实时模式"
-            >
-              <KeyRound className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">
-                {isLiveConfigured ? '高德实时已启用' : '配置高德 Key'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setAgentOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#132623] px-3 py-1.5 font-medium text-white hover:bg-[#1E3B36]"
-            >
-              <Bot className="h-3.5 w-3.5 text-[#5EEAD4]" />
-              康养护航 Agent
+            <button className="primary ask" onClick={() => open('chat')}>
+              <MessageCircle size={19} />
+              <span>护航</span>助手
             </button>
           </div>
         </div>
-
-        {/* Sub-Toolbar: Persona + Scenario Selector (visible on Evaluate & Compare) */}
-        {(activeTab === 'evaluate' || activeTab === 'compare') && (
-          <div className="border-t border-[#EDF2F0] bg-[#FAFBFB]">
-            <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-semibold text-[#435A55]">长辈画像：</span>
-                {Object.values(SENIOR_PERSONAS).map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => handlePersonaChange(p.id)}
-                    className={`rounded-full border px-2.5 py-0.5 transition-colors ${
-                      personaId === p.id
-                        ? 'border-[#0F766E] bg-[#0F766E] font-medium text-white'
-                        : 'border-[#D8E2DE] bg-white text-[#435A55] hover:border-[#0F766E]'
-                    }`}
-                    title={p.tagline}
-                  >
-                    {p.name}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <span className="text-[#6C807B]">业务视角：</span>
-                <select
-                  value={scenarioId}
-                  onChange={(e) => setScenarioId(e.target.value as InstitutionScenarioId)}
-                  className="rounded-md border border-[#D8E2DE] bg-white px-2 py-1 text-xs text-[#132623] focus:border-[#0F766E] focus:outline-none"
-                >
-                  {Object.values(INSTITUTION_SCENARIOS).map((sc) => (
-                    <option key={sc.id} value={sc.id}>
-                      {sc.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </div>
-        )}
       </header>
-
-      {/* Main Content Area */}
-      <main className="mx-auto w-full max-w-[1440px] flex-1 p-4">
-        {activeTab === 'evaluate' && (
-          <div className="space-y-4">
-            {/* Search & Cross-City Preset Strip */}
-            <div className="rounded-xl border border-[#D8E2DE] bg-white p-3.5">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  runEvaluate();
-                }}
-                className="flex flex-wrap items-center gap-2"
-              >
-                <input
-                  type="text"
-                  value={cityInput}
-                  onChange={(e) => setCityInput(e.target.value)}
-                  placeholder="城市（可选，如 苏州）"
-                  className="w-36 rounded-lg border border-[#D8E2DE] bg-[#FAFBFB] px-3 py-2 text-sm text-[#132623] focus:border-[#0F766E] focus:bg-white focus:outline-none"
-                />
-                <div className="relative min-w-[240px] flex-1">
-                  <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#6C807B]" />
-                  <input
-                    type="text"
-                    value={addressInput}
-                    onChange={(e) => setAddressInput(e.target.value)}
-                    placeholder="输入全国任意小区、养老院或街道地址（配置高德 Key 即实时全国查询）"
-                    className="w-full rounded-lg border border-[#D8E2DE] bg-[#FAFBFB] py-2 pl-9 pr-3 text-sm text-[#132623] focus:border-[#0F766E] focus:bg-white focus:outline-none"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F766E] px-5 py-2 text-sm font-medium text-white hover:bg-[#0D655E] disabled:opacity-60"
+      <main id="workspace" ref={main} className="wrap" tabIndex={-1}>
+        <div className="intro">
+          <div>
+            <h1>
+              {page === 'home'
+                ? '15 分钟，能走到哪儿？'
+                : page === 'compare'
+                  ? '哪一处更适合家人？'
+                  : '带着清单，实地看一看'}
+            </h1>
+            <p>
+              {page === 'home'
+                ? '按家人的步速，看看买菜、取药和散步要走多久。'
+                : page === 'compare'
+                  ? '用同一种步速和偏好，核对两处住址的日常出行。'
+                  : '检查地图看不到的台阶、电梯和夜间环境。'}
+            </p>
+          </div>
+          {page === 'home' && (
+            <div className="chooseplace">
+              {ready.meta.live && (
+                <form
+                  className="search"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    open('lookup');
+                  }}
                 >
-                  {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                  开始适老评估
+                  <MapPin aria-hidden size={22} />
+                  <input
+                    type="search"
+                    maxLength={100}
+                    aria-label="搜索城市和小区"
+                    placeholder="输入城市和小区名"
+                    value={query}
+                    onChange={(e) => type(e.target.value)}
+                  />
+                  <button type="submit" className="primary">
+                    <Search size={18} />
+                    查地点
+                  </button>
+                </form>
+              )}
+              <button className="samplebtn secondary" onClick={() => open('samples')}>
+                换示例
+                <ChevronDown size={16} />
+              </button>
+              {!ready.meta.live && (
+                <button className="primary" onClick={() => open('calc')}>
+                  手算路线
                 </button>
-              </form>
-
-              {/* 8-City Verified Presets */}
-              <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">
-                <span className="text-[#6C807B]">全国 8 城实景验证样本：</span>
-                {(
-                  meta?.presets || [
-                    { id: 'hz-cuiyuan', queryAddress: '杭州市西湖区翠苑一区', city: '杭州市', district: '西湖区' },
-                    { id: 'hz-liangzhu', queryAddress: '杭州市余杭区良渚文化村白鹭郡', city: '杭州市', district: '余杭区' },
-                    { id: 'bj-fangzhuang', queryAddress: '北京市丰台区方庄芳城园一区', city: '北京市', district: '丰台区' },
-                    { id: 'bj-wangjing', queryAddress: '北京市朝阳区望京宏昌峻景(紧邻京密路)', city: '北京市', district: '朝阳区' },
-                    { id: 'cd-yulin', queryAddress: '成都市武侯区玉林东路玉林小区', city: '成都市', district: '武侯区' },
-                    { id: 'gz-dongshankou', queryAddress: '广州市越秀区东山口新河浦社区', city: '广州市', district: '越秀区' },
-                    { id: 'wh-guanggu', queryAddress: '武汉市洪山区光谷关山大道保利时代', city: '武汉市', district: '洪山区' },
-                    { id: 'sh-xuhui', queryAddress: '上海市徐汇区康健新村街道桂林东街', city: '上海市', district: '徐汇区' },
-                    { id: 'sy-heping', queryAddress: '沈阳市和平区长白岛万科城', city: '沈阳市', district: '和平区' },
-                    { id: 'xa-qujiang', queryAddress: '西安市雁塔区曲江池南路中海城', city: '西安市', district: '雁塔区' },
-                  ]
-                ).map((preset) => {
-                  const isCurrent = evaluation?.queryAddress === preset.queryAddress;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => {
-                        setAddressInput(preset.queryAddress);
-                        setCityInput('');
-                        runEvaluate(preset.queryAddress, '', personaId);
-                      }}
-                      className={`rounded-md border px-2 py-0.5 transition-colors ${
-                        isCurrent
-                          ? 'border-[#0F766E] bg-[#E6F4F1] font-semibold text-[#0F766E]'
-                          : 'border-[#E3EAE7] bg-[#F6F8F7] text-[#435A55] hover:border-[#0F766E] hover:text-[#0F766E]'
-                      }`}
-                    >
-                      {preset.city.replace(/市$/, '')}·{preset.district.replace(/区$/, '')}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {error && (
-                <div className="mt-2.5 rounded-lg bg-[#FCECEB] px-3 py-2 text-xs text-[#C4332B]">
-                  {error}
-                </div>
               )}
             </div>
-
-            {/* Asymmetric Map-First Split Workbench (58% Map / 42% Diagnostics) */}
-            {evaluation && (
-              <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-                <div className="lg:sticky lg:top-[116px] lg:h-[calc(100vh-136px)]">
-                  <SpatialMap
-                    evaluation={evaluation}
-                    selectedRouteId={selectedRouteId}
-                    onSelectRoute={setSelectedRouteId}
-                    amapJsKey={effectiveJsKey}
-                    amapJsSecurityCode={effectiveJsSec}
-                  />
-                </div>
-
-                <div>
-                  <EvaluationPanel
-                    evaluation={evaluation}
-                    scenarioId={scenarioId}
-                    selectedRouteId={selectedRouteId}
-                    onSelectRoute={setSelectedRouteId}
-                    onExportReport={handleExportEval}
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {activeTab === 'compare' && (
-          <CompareView
-            personaId={personaId}
-            initialComparison={comparison}
-            onComparisonReady={setComparison}
-            onExportCompare={handleExportCompare}
+          )}
+        </div>
+        {page !== 'visit' && <ModeBar id={id} speed={speed} choose={chooseMode} edit={edit} />}
+        {page === 'home' ? (
+          <>
+            <LifeCircle {...routeProps} change={lookup} share={share} />
+            <CareInfo
+              r={r}
+              share={share}
+              adjust={edit}
+              evidence={() => open('evidence')}
+              visit={visit}
+            />
+          </>
+        ) : page === 'compare' ? (
+          <Compare
+            first={r}
+            second={other}
+            pick={open}
+            swap={() => {
+              if (second) {
+                setFirst(second);
+                setSecond(first);
+                select(0);
+              }
+            }}
+            details={(a) => {
+              if (a.requestId !== r.requestId && second) {
+                setFirst(second);
+                setSecond(first);
+                select(0);
+              }
+              go('home');
+            }}
+          />
+        ) : (
+          <VisitList
+            key={visitKey(r)}
+            r={r}
+            record={record}
+            update={(next) => update({ ...history, [visitKey(r)]: next })}
+            share={share}
+            change={lookup}
           />
         )}
-
-        {activeTab === 'blindspot' && <BlindSpotView />}
-
-        {activeTab === 'benchmark' && <BenchmarkView />}
       </main>
-
-      {/* Footer */}
-      <footer className="border-t border-[#D8E2DE] bg-white px-4 py-2.5 text-center text-[11px] text-[#6C807B]">
-        银龄无障碍城市 (SilverAccess City) · 2026 高德空间智能开发者大赛「探图者计划」参赛作品 ·
-        支持高德 Web API / JS API 2.0 / MCP Server / CLI 四端协同
+      <footer className="wrap foot">
+        <span>银龄无障碍城市 · 仅供出行参考</span>
+        <button className="link" onClick={() => open('evidence')}>
+          <CircleHelp size={16} />
+          数据与隐私
+        </button>
       </footer>
-
-      {/* Drawers & Modals */}
-      <CareAgentDrawer
-        open={agentOpen}
-        onClose={() => setAgentOpen(false)}
-        personaId={personaId}
-        currentEvaluation={evaluation}
-        onApplyEvaluation={(ev) => {
-          setEvaluation(ev);
-          setAddressInput(ev.queryAddress);
-          setActiveTab('evaluate');
-        }}
-        onApplyComparison={(cmp) => {
-          setComparison(cmp);
-          setActiveTab('compare');
-        }}
-      />
-
-      <ApiAuditDrawer open={auditOpen} onClose={() => setAuditOpen(false)} />
-
-      <SettingsModal
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        onSaved={(cfg) => {
-          setRuntimeKeys(cfg);
-          if (addressInput.trim()) {
-            runEvaluate(addressInput, cityInput, personaId);
-          }
-        }}
-      />
-    </div>
+      {panel && (
+        <Dialog
+          key={panel}
+          extra={panel === 'chat' ? 'assistant' : ''}
+          wide={panel === 'route' || panel === 'benchmark' || panel === 'samples' || panel === 'lookup'}
+          title={titles[panel]}
+          close={close}
+        >
+          {content(panel)}
+        </Dialog>
+      )}
+      <PrintReport r={r} record={record} />
+    </>
   );
 }
