@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronRight, MapPin, Search, Building2, Calculator } from 'lucide-react';
 import { api, msg, type Meta } from '../api';
-import type { EvaluationResult, PlaceCandidate } from '../../../shared/src/types';
+import type { EvaluationResult, PlaceCandidate, LookupProgress } from '../../../shared/src/types';
 import { locationWarning } from '../../../shared/src/safety';
 import { Notice, Waiting } from './Common';
 
@@ -25,6 +25,7 @@ export function LocationPicker({
   const [places, setPlaces] = useState<PlaceCandidate[]>();
   const [error, setError] = useState('');
   const [pending, setPending] = useState('');
+  const [progress, report] = useState<LookupProgress>();
   const [examples, setExamples] = useState(example || !meta.live);
   const controller = useRef<AbortController | null>(null);
   const results = useRef<HTMLDivElement>(null);
@@ -34,6 +35,7 @@ export function LocationPicker({
   function stop() {
     controller.current?.abort();
     setPending('');
+    report(undefined);
     setError('');
   }
   useEffect(() => () => controller.current?.abort(), []);
@@ -80,10 +82,14 @@ export function LocationPicker({
     setPending(
       typeof p === 'string'
         ? '正在打开示例…'
-        : `正在查找“${p.name}”周围的设施和路线，通常需要 5 到 12 秒。`,
+        : `正在评估${p.district} · ${p.name}，网络较慢时需要约半分钟。`,
     );
     try {
-      const r = await (typeof p === 'string' ? api.demo(p) : api.live(p, c.signal));
+      const r = await (typeof p === 'string'
+        ? api.demo(p)
+        : api.live(p, c.signal, (value) => {
+            if (!c.signal.aborted) report(value);
+          }));
       if (c.signal.aborted) return;
       if (other && r.location.lng === other.location.lng && r.location.lat === other.location.lat) {
         setError('这是同一个起点，请选择另一处地址。');
@@ -96,10 +102,12 @@ export function LocationPicker({
       if (!c.signal.aborted) setPending('');
     }
   }
+  const evaluating = !!places && !!pending;
   const showExample = canUseDemo && (examples || !canLive);
   return (
     <div className="modalbody locationpanel">
-      {canLive && canUseDemo && (
+      {error && <Notice>{error}</Notice>}
+      {!evaluating && canLive && canUseDemo && (
         <div role="group" className="switch" aria-label="地点类型">
           <button
             aria-pressed={!examples}
@@ -121,7 +129,7 @@ export function LocationPicker({
           </button>
         </div>
       )}
-      {showExample ? (
+      {evaluating ? null : showExample ? (
         <>
           <p className="muted">
             以下 {meta.presets.filter((p) => p.queryAddress !== other?.queryAddress).length}{' '}
@@ -215,13 +223,36 @@ export function LocationPicker({
       )}
       {pending && (
         <div className="pending">
-          <Waiting text={pending} />
+          <div>
+            <Waiting text={pending} />
+            {progress && (
+              <div className="lookup-progress">
+                <progress
+                  aria-label="周边评估进度"
+                  value={
+                    progress.facilities +
+                    progress.walks +
+                    Number(progress.hospitals) +
+                    Number(progress.weather)
+                  }
+                  max={15}
+                />
+                <p>
+                  已处理设施检索 {progress.facilities}/8 类，步行路线 {progress.walks}/5 类。
+                </p>
+                <p className="fine">
+                  医院车程{progress.hospitals ? '已处理' : '查询中'} · 天气
+                  {progress.weather ? '已处理' : '查询中'}，未取得的项目会单列。
+                </p>
+              </div>
+            )}
+          </div>
           <button className="link" onClick={stop}>
             取消等待
           </button>
         </div>
       )}
-      {error && <Notice>{error}</Notice>}
+
       {!pending && (
         <button className="link" onClick={calculate}>
           <Calculator size={18} />

@@ -2164,3 +2164,18 @@ progress::-moz-progress-bar {
     padding-block: 0.62rem;
   }
 }
+
+.lookup-progress {
+  margin-block: 1rem 0.3rem;
+  line-height: 1.65;
+}
+.lookup-progress progress {
+  height: 10px;
+  margin-bottom: 0.6rem;
+}
+.lookup-progress .fine {
+  margin-top: 0.48rem;
+}
+.locationpanel > .notice {
+  margin-bottom: 0.8rem;
+}

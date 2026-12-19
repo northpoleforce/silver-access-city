@@ -16,6 +16,7 @@ import { compareResults, reprofile } from '../../shared/src/analysis.js';
 import { urgent, locationWarning } from '../../shared/src/safety.js';
 import { runCareAgent } from '../../shared/src/careAgent.js';
 import { AmapWebClient } from './amapClient.js';
+import type { LookupFrame } from '../../shared/src/types.js';
 import { ServiceError } from './errors.js';
 import {
   analyzeBlindSpots,
@@ -158,7 +159,30 @@ export function createApp() {
     res.json({ places: await searchPlaces(data.query, data.city) });
   });
   app.post('/api/evaluate', liveOnly, async (req, res) => {
-    res.json(await evaluateLocation(evaluation.parse(req.body)));
+    const data = evaluation.parse(req.body);
+    if (req.get('accept') !== 'application/x-ndjson' || data.source !== 'live' || !data.placeId)
+      return res.json(await evaluateLocation(data));
+    // The regular JSON contract remains available to CLI / other API consumers.
+    res.set({
+      'Content-Type': 'application/x-ndjson; charset=utf-8',
+      'X-Accel-Buffering': 'no',
+      'Cache-Control': 'private, no-store, no-transform',
+    });
+    const write = (frame: LookupFrame) => {
+      if (!res.destroyed && !res.writableEnded) res.write(JSON.stringify(frame) + '\n');
+    };
+    try {
+      const result = await evaluateLocation({
+        ...data,
+        progress: (progress) => write({ type: 'progress', progress }),
+      });
+      write({ type: 'done', result });
+    } catch (error) {
+      if (error instanceof ServiceError)
+        write({ type: 'error', code: error.code, error: error.message });
+      else write({ type: 'error', code: 'FAILED', error: '本次查询未完成，请重试。' });
+    }
+    res.end();
   });
   app.get('/api/map/:id/:index', limit(32), async (req, res) => {
     const { id, index } = z

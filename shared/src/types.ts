@@ -362,3 +362,14 @@ export interface Visit {
   note?: string;
 }
 export type VisitRecord = Record<string, Visit>;
+
+export type LookupProgress = {
+  facilities: number;
+  walks: number;
+  weather: boolean;
+  hospitals: boolean;
+};
+export type LookupFrame =
+  | { type: 'progress'; progress: LookupProgress }
+  | { type: 'done'; result: EvaluationResult }
+  | { type: 'error'; error: string; code: string };

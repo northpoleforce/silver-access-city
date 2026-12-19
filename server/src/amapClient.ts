@@ -2,6 +2,7 @@ import type { GeoPoint, PlaceCandidate } from '../../shared/src/types.js';
 import type { RawAmapWalkingStep } from '../../shared/src/barrierParser.js';
 import type { RawWeatherInput } from '../../shared/src/weatherGuard.js';
 import { AuditLogger } from './auditLogger.js';
+import { locationWarning } from '../../shared/src/safety.js';
 import { ServiceError, amapError } from './errors.js';
 
 const BASE = 'https://restapi.amap.com';
@@ -195,6 +196,13 @@ export class AmapWebClient {
         const region = str(t.district),
           address = str(t.address).replace(/_?x000[dD]_?/g, ' '),
           type = str(t.typecode);
+        if (
+          locationWarning(name) ||
+          locationWarning(address) ||
+          name.length > 100 ||
+          (/^[^区]+(?:街道|乡|镇)$/.test(name) && !address)
+        )
+          return [];
         const match = region.match(/^(?:.*?(?:省|自治区))?([^省市]+?市)(.*)$/);
         const kind = type.startsWith('1203')
           ? '住宅'

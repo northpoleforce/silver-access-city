@@ -8,6 +8,7 @@ import type {
   AmapApiCallLog,
   EmergencyHospitalRoute,
   EvaluationResult,
+  LookupProgress,
   PlaceCandidate,
   PoiCategory,
   PoiSummaryItem,
@@ -29,6 +30,7 @@ export interface EvaluateOptions {
   source?: Source;
   placeId?: string;
   amapWebKey?: string;
+  progress?: (v: LookupProgress) => void;
 }
 
 // Fixed-size, process-local store. Expiration also runs during idle periods.
@@ -161,6 +163,9 @@ async function evaluateLive(o: EvaluateOptions, persona: SeniorPersona, client: 
     throw new ServiceError('所选地点已过期或已更改，请重新搜索。', 410, 'EXPIRED');
   const anchor = previous?.place ?? (await client.geocode(o.address, o.city));
   const missing: string[] = [];
+  const status: LookupProgress = { facilities: 0, walks: 0, weather: false, hospitals: false };
+  const update = () => o.progress?.({ ...status });
+  update();
   const searches = groups.map(async ([category, keywords, types, radius, include]) => {
     try {
       const raw = await client.searchAround(
@@ -174,6 +179,12 @@ async function evaluateLive(o: EvaluateOptions, persona: SeniorPersona, client: 
         .filter(
           (p) =>
             include.test(p.name + (category === 'transit' ? p.type : '')) &&
+            (category !== 'fresh_market' ||
+              !/专卖|熟食|餐厅|饭店|酒楼|面馆|早餐|快餐|专营|干洗|服饰|生鲜配送|批发商行|茶饮|水产店|水果店|菜市场.{1,15}(店|铺|档)$/.test(
+                p.name,
+              )) &&
+            (category !== 'elder_care' ||
+              !/培训|老年大学|用品|协会|活动室|办公室|老年人协会|旅行社|文艺队|俱乐部/.test(p.name)) &&
             (category !== 'hospital_er' ||
               !/楼|中心[^院]*室|[0-9]号|分部|医技|检验|药房|配药|办公室|科[室部]?$/.test(p.name)) &&
             !/停车场|停车库|广告|出入口|停车位|便利店|公司|管理处|门诊|问诊|住院部|输液|治疗中心|体检|母婴室|内部专用|急诊|胸痛|病区|病房|整形|动物|宠物|口腔|美容|烟酒|仓库|售票处|[东南西北正]\d*门|洗手间/.test(
@@ -194,12 +205,21 @@ async function evaluateLive(o: EvaluateOptions, persona: SeniorPersona, client: 
     } catch {
       missing.push(category);
       return [];
+    } finally {
+      status.facilities++;
+      update();
     }
   });
-  const weatherJob = client.weather(anchor.adcode, anchor.city).catch(() => {
-    missing.push('weather');
-    return null;
-  });
+  const weatherJob = client
+    .weather(anchor.adcode, anchor.city)
+    .catch(() => {
+      missing.push('weather');
+      return null;
+    })
+    .finally(() => {
+      status.weather = true;
+      update();
+    });
   const walks = walkCategories.map(async (category, i) => {
     const targets = (await searches[i]).slice(0, 2);
     let best: WalkingRouteAudit | undefined;
@@ -230,6 +250,8 @@ async function evaluateLive(o: EvaluateOptions, persona: SeniorPersona, client: 
       }
     }
     if (!best && !missing.includes(category)) missing.push(category);
+    status.walks++;
+    update();
     return best;
   });
   const hospitals = async () => {
@@ -258,6 +280,8 @@ async function evaluateLive(o: EvaluateOptions, persona: SeniorPersona, client: 
     );
     const valid = routes.filter((v): v is EmergencyHospitalRoute => !!v);
     if (!valid.length && !missing.includes('hospital_er')) missing.push('hospital_er');
+    status.hospitals = true;
+    update();
     return valid;
   };
   const [poiLists, weather, allWalks, emergencyRoutes] = await Promise.all([
@@ -306,13 +330,14 @@ export async function evaluateLocation(o: EvaluateOptions): Promise<EvaluationRe
   if (candidates.get(id)?.place.name !== o.address)
     throw new ServiceError('请重新搜索并确认具体地点。', 410, 'EXPIRED');
   const cached = liveByPlace.get(id);
-  if (cached) return reprofile(cached, persona.id, o.customWeights, o.speed);
+  if (cached && results.get(cached.requestId))
+    return reprofile(cached, persona.id, o.customWeights, o.speed);
   if (!inflight.has(id)) {
     inflight.set(
       id,
       evaluateLive(o, persona, client)
         .then((r) => {
-          liveByPlace.set(id, r);
+          if (r.coverage === 'full' && !r.missing.length) liveByPlace.set(id, r);
           return r;
         })
         .finally(() => inflight.delete(id)),
