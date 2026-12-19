@@ -1,4 +1,4 @@
-import type { CompareResult, EvaluationResult, VisitRecord } from './types.js';
+import type { BlindSpotAnalysisResult, CompareResult, EvaluationResult, VisitRecord } from './types.js';
 import { scoreText, sourceText } from './analysis.js';
 import { observations, restSummary } from './fieldNotes.js';
 import { poiLabels } from './scoring.js';
@@ -83,5 +83,44 @@ export function generateCompareMarkdownReport(c: CompareResult, warning = '') {
     generateEvaluationMarkdownReport(c.left),
     '## B',
     generateEvaluationMarkdownReport(c.right),
+  ].join('\n');
+}
+
+export function generateGridWorksheet(r: EvaluationResult, grid: BlindSpotAnalysisResult) {
+  const priorities = grid.summary.topRecommendations;
+  const missing = grid.cells[0]?.missingCategories ?? [];
+  return [
+    '# 银龄生活圈 · 社区走访单',
+    '',
+    `> ${sourceText(r)}。${timeLabel(r.evaluatedAt)}（北京时间）· ${safe(r.city)} · ${safe(r.queryAddress)}`,
+    '',
+    `${grid.gridSize} × ${grid.gridSize} 网格，北在上，相邻中心相隔 ${grid.cellSpacingMeters} 米。按已知点位的直线接近度安排补查方向。`,
+    missing.length
+      ? `未取得 ${missing.join('、')} 的有效点位，请先补录，不能据此断定周边没有。`
+      : '本次检索覆盖四类服务，仍需确认营业状态和服务对象。',
+    '',
+    '## 先看哪些地方',
+    '',
+    ...(priorities.length
+      ? priorities.map((p) => `- [ ] ${p.targetCellId} · ${p.recommendedFacility}。${p.reason}`)
+      : ['已知服务不足两类，暂停排名。请先补查医院、买菜、药店与养老服务点。']),
+    '',
+    '## 现场记录',
+    '',
+    '| 编号 | 方向 | 接近度 | 建议核实 | 观察日期与问题 | 后续行动及复核日 |',
+    '| --- | --- | ---: | --- | --- | --- |',
+    ...grid.cells.map(
+      (c) => `| ${c.cellId} | ${c.label} | ${c.overallScore ?? '待查'} | ${c.deficitCategory} |  |  |`,
+    ),
+    '',
+    '## 走访要点',
+    '',
+    '- [ ] 核对网格外是否有更近的设施，记录开放时间、服务资格、预约与费用。',
+    '- [ ] 从常用公共出入口试走，记录坡道、台阶、电梯状态和安全过街等待。',
+    '- [ ] 区分亲眼所见、口头信息与未核实事项，遇到危险立即停止。',
+    '- [ ] 整理问题、责任岗位和回访日期，不填写姓名、私人门牌、电话或健康信息。',
+    '',
+    '直线接近度使用已知点位，不含人口、拥堵、服务容量和实走数据。地图边缘可能低估覆盖，不推算受益人数或指导财政选址。',
+    '',
   ].join('\n');
 }

@@ -7,7 +7,7 @@ import {
 } from '../shared/src/barrierParser.js';
 import { compareResults, gridFor, profile, reprofile, scoreText } from '../shared/src/analysis.js';
 import { computeCompositeScore, normalizeWeights, SENIOR_PERSONAS } from '../shared/src/scoring.js';
-import { generateEvaluationMarkdownReport } from '../shared/src/reports.js';
+import { generateGridWorksheet, generateEvaluationMarkdownReport } from '../shared/src/reports.js';
 import { runCareAgent } from '../shared/src/careAgent.js';
 import { AmapWebClient } from '../server/src/amapClient.js';
 import { evaluateLocation, runStraightVsRealBenchmark } from '../server/src/spatialEngine.js';
@@ -180,6 +180,34 @@ describe('可复算的出行规则', () => {
     expect(grid).toEqual(gridFor(a, 4));
     expect(grid.cells[0]).not.toHaveProperty('barrierCount');
     expect(JSON.stringify(grid)).not.toContain('常住老人');
+  });
+  it('未知点位不能被当成低分或走访优先级，单一类别也要暂停排名', async () => {
+    const r = await demo();
+    for (const emergencyRoutes of [r.emergencyRoutes, []]) {
+      const empty = { ...r, emergencyRoutes, pois: [] };
+      const grid = gridFor(empty, 3);
+      expect(grid.summary).toMatchObject({
+        highPriorityCount: 0,
+        unscoredCount: 9,
+        avgScore: null,
+        topRecommendations: [],
+      });
+      expect(grid.cells[0].overallScore).toBeNull();
+      expect(generateGridWorksheet(empty, grid)).toContain('暂停排名');
+      expect((await runCareAgent({ currentEvaluation: empty, message: '社区网格' })).reply).toContain(
+        '暂不排名',
+      );
+    }
+  });
+  it('走访单有来源和逐格记录位，避免嵌入坐标和令牌', async () => {
+    const r = await demo(),
+      g = gridFor(r, 4);
+    const text = generateGridWorksheet(r, g);
+    expect(text).toContain('演示样例');
+    expect(text).toContain('G4-4');
+    expect(text).toContain(g.summary.topRecommendations[0].recommendedFacility);
+    expect(text).not.toContain(r.requestId);
+    expect(text).not.toContain(String(r.location.lng));
   });
   it('三种基准拆分与分母正确', () => {
     const d = runStraightVsRealBenchmark();

@@ -18,7 +18,7 @@ import {
 import { estimateTrip, type RouteInputs } from '../../../shared/src/barrierParser';
 import { gridFor, sourceText } from '../../../shared/src/analysis';
 import { poiLabels, SENIOR_PERSONAS } from '../../../shared/src/scoring';
-import { timeLabel } from '../../../shared/src/reports';
+import { generateGridWorksheet, timeLabel } from '../../../shared/src/reports';
 import type { EvaluationResult, PoiCategory, SeniorPersonaId } from '../../../shared/src/types';
 import { api, download } from '../api';
 import { CopyButton, Notice, placeName, Source } from './Common';
@@ -316,7 +316,7 @@ export function Grid({ r }: { r: EvaluationResult }) {
             onClick={() => select(i)}
           >
             <b>{item.label}</b>
-            {item.overallScore} 分
+            {item.overallScore === null ? '待查' : item.overallScore + ' 分'}
           </button>
         ))}
       </div>
@@ -338,6 +338,9 @@ export function Grid({ r }: { r: EvaluationResult }) {
         </p>
       </div>
       <h3>优先核查</h3>
+      {!g.summary.topRecommendations.length && (
+        <p>已知服务不足两类，暂不排名。请先核实周边设施，再安排走访。</p>
+      )}
       {g.summary.topRecommendations.map((rec) => (
         <button
           className="recommend"
@@ -349,6 +352,13 @@ export function Grid({ r }: { r: EvaluationResult }) {
           <ArrowRight size={16} />
         </button>
       ))}
+      <button
+        className="secondary"
+        onClick={() => download('社区走访单-' + placeName(r), generateGridWorksheet(r, g))}
+      >
+        <Download size={18} />
+        下载社区走访单
+      </button>
       <p className="fine">
         每项取 100 ×（1 − 到已知最近点的直线距离 ÷ 参考半径），最低为零。医院半径 6 公里，其他为 1.5
         公里，按有资料的类别平均。网格边缘可能低估覆盖，无人口数据，不能作为财政选址结论。

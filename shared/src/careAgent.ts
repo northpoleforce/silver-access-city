@@ -266,7 +266,8 @@ export async function runCareAgent(o: AgentChatOptions): Promise<AgentChatRespon
     return answer(
       'blindspot',
       prefix +
-        grid.summary.topRecommendations.map((i) => i.reason + ' ' + i.recommendedFacility).join('\n') +
+        (grid.summary.topRecommendations.map((i) => i.reason + ' ' + i.recommendedFacility).join('\n') ||
+          '已知服务不足两类，暂不排名。请先补查医院、买菜、药店和养老服务点。') +
         '\n仅供走访，未核实人口与网格外服务。',
       { attachedGrid: grid, context: r },
     );

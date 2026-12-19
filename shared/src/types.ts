@@ -230,14 +230,14 @@ export interface BlindSpotCell {
   col: number;
   center: GeoPoint;
   label: string;
-  overallScore: number;
+  overallScore: number | null;
   emergencyScore: number;
   marketScore: number;
   pharmacyScore: number;
   elderCareScore: number;
   missingCategories: string[];
   deficitCategory: '医院' | '生鲜买菜' | '药店' | '养老服务' | '综合均衡' | '待调查';
-  priority: '高优补盲' | '中优补盲' | '覆盖良好';
+  priority: '高优补盲' | '中优补盲' | '覆盖良好' | '待调查';
 }
 
 export interface BlindSpotAnalysisResult {
@@ -252,7 +252,8 @@ export interface BlindSpotAnalysisResult {
     highPriorityCount: number;
     moderatePriorityCount: number;
     wellCoveredCount: number;
-    avgScore: number;
+    unscoredCount: number;
+    avgScore: number | null;
     topRecommendations: Array<{
       rank: number;
       targetCellId: string;

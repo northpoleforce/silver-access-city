@@ -237,10 +237,16 @@ export function gridFor(base: EvaluationResult, gridSize: 3 | 4): BlindSpotAnaly
       }));
       const missingCategories = observations.filter((s) => !s.known).map((s) => s.name);
       const known = observations.filter((s) => s.known).sort((a, b) => a.score - b.score);
-      const overallScore = Math.round(
-        known.reduce((sum, s) => sum + s.score, 0) / Math.max(1, known.length),
-      );
-      const priority = overallScore < 45 ? '高优补盲' : overallScore < 70 ? '中优补盲' : '覆盖良好';
+      const overallScore =
+        known.length < 2 ? null : Math.round(known.reduce((sum, s) => sum + s.score, 0) / known.length);
+      const priority =
+        overallScore === null
+          ? '待调查'
+          : overallScore < 45
+            ? '高优补盲'
+            : overallScore < 70
+              ? '中优补盲'
+              : '覆盖良好';
       const dirs =
         gridSize === 3
           ? ['西北', '正北', '东北', '正西', '中心', '正东', '西南', '正南', '东南']
@@ -286,6 +292,9 @@ export function gridFor(base: EvaluationResult, gridSize: 3 | 4): BlindSpotAnaly
     综合均衡: '核查步道与座椅',
     待调查: '补录周边服务点',
   };
+  const scored = cells.filter(
+    (c): c is BlindSpotCell & { overallScore: number } => c.overallScore !== null,
+  );
   return {
     districtName: base.queryAddress,
     city: base.city,
@@ -298,8 +307,11 @@ export function gridFor(base: EvaluationResult, gridSize: 3 | 4): BlindSpotAnaly
       highPriorityCount: cells.filter((c) => c.priority === '高优补盲').length,
       moderatePriorityCount: cells.filter((c) => c.priority === '中优补盲').length,
       wellCoveredCount: cells.filter((c) => c.priority === '覆盖良好').length,
-      avgScore: Math.round(cells.reduce((a, c) => a + c.overallScore, 0) / cells.length),
-      topRecommendations: [...cells]
+      unscoredCount: cells.length - scored.length,
+      avgScore: scored.length
+        ? Math.round(scored.reduce((a, c) => a + c.overallScore, 0) / scored.length)
+        : null,
+      topRecommendations: [...scored]
         .sort((a, b) => a.overallScore - b.overallScore)
         .slice(0, 3)
         .map((cell, i) => ({
