@@ -1,3 +1,4 @@
+import { tripText } from './tripText.js';
 import { restSummary, withRest } from './fieldNotes.js';
 import { estimateTrip } from './barrierParser.js';
 import { compareResults, gridFor, profile, reprofile, scoreText, sourceText } from './analysis.js';
@@ -31,29 +32,18 @@ function detectPersona(text: string, fallback: SeniorPersonaId): SeniorPersonaId
   return fallback;
 }
 function purpose(text: string): PoiCategory | undefined {
-  if (/药店|买药|配药|取药|药房/.test(text)) return 'pharmacy';
-  if (/菜场|买菜|生鲜|菜市场/.test(text)) return 'fresh_market';
+  if (/药店|买药|配药|取药|药房|药铺/.test(text)) return 'pharmacy';
+  if (/菜场|买菜|生鲜|菜市场|农贸市场/.test(text)) return 'fresh_market';
   if (/公园|散步|遛弯/.test(text)) return 'park';
-  if (/社区医院|卫生|诊所|社康|社区医疗/.test(text)) return 'community_clinic';
-  if (/食堂|养老服务|助餐/.test(text)) return 'elder_care';
-}
-// Only carry a previous destination into a short, unambiguous follow-up.
-function restTime(text: string): number | undefined {
-  const term = text.match(
-    /(?:歇(?:一歇|息)?|休息|停留)(?:了|个)?\s*(-?\d+(?:\.\d+)?|[零一二两三四五六七八九十百]+)\s*分/,
-  );
-  if (!term) return;
-  const value = term[1].replaceAll('两', '二');
-  if (/^-?\d/.test(value)) return Number(value);
-  const digits = '零一二三四五六七八九';
-  if (value.length === 1 && value !== '十') return digits.indexOf(value);
-  const tens = value.match(/^([一二三四五六七八九])?十([一二三四五六七八九])?$/);
-  return tens
-    ? 10 * (tens[1] ? digits.indexOf(tens[1]) : 1) + (tens[2] ? digits.indexOf(tens[2]) : 0)
-    : NaN;
+  if (
+    /社区医院|社区门诊|卫生(?:站|所|院|室|服务)|诊所|社康|社区医疗/.test(text) ||
+    (/门诊/.test(text) && !/医院|急诊/.test(text))
+  )
+    return 'community_clinic';
+  if (/食堂|养老服务|助餐|敬老院|养老院/.test(text)) return 'elder_care';
 }
 export async function runCareAgent(o: AgentChatOptions): Promise<AgentChatResponse> {
-  const text = o.message.trim().normalize('NFKC'),
+  const raw = o.message.trim().normalize('NFKC'),
     traces: AgentToolTrace[] = [];
   const answer = (
     intent: AgentChatResponse['intent'],
@@ -67,19 +57,34 @@ export async function runCareAgent(o: AgentChatOptions): Promise<AgentChatRespon
     suggestedFollowUps: ['买药要走多久？', '有哪些路需要核实电梯？', '给家人写一条天气提醒'],
     ...extra,
   });
-  if (urgent(text)) return answer('emergency', emergencyMessage, { suggestedFollowUps: [] });
-  if (/诊断|吃什么药|吃哪种药|用药|剂量|怎么治|药量/.test(text))
+  if (urgent(raw)) return answer('emergency', emergencyMessage, { suggestedFollowUps: [] });
+  if (/诊断|吃什么药|吃哪种药|用药|剂量|怎么治|药量|吃几片|怎么服药/.test(raw))
     return answer(
       'general',
       '我只做出行评估，无法诊断或给出用药建议。请向医生或药师咨询。若有急症请立即拨打当地急救电话，中国大陆为 120。',
     );
-  const rest = restTime(text);
+  if (
+    /卫生间|洗手间|厕所|公厕|歇脚(?:处|点|的地方)|座椅|休息(?:处|区|点|的地方)|哪里.{0,4}(?:休息|坐下)/.test(
+      raw,
+    )
+  )
+    return answer(
+      'general',
+      '当前路线没有核实公厕、座椅和休息处。请出发前向场所确认开放时间、无障碍入口和途中能否歇脚，现场核查时可记下位置。',
+    );
+  const { text, rest, validDistance } = tripText(raw);
+  if (!validDistance || /(?:米每秒|米\s*\/\s*秒|半公里|半千米)/.test(text))
+    return answer('general', '请单独输入一段以整数米计的距离，步速可在“调整偏好”中设置。');
   if (rest !== undefined && (!Number.isInteger(rest) || rest < 0 || rest > 90))
-    return answer('general', '请输入 0 到 90 分钟之间的整数休息时间。');
+    return answer(
+      'general',
+      '请把休息合计成一次，输入 0 到 90 分钟之间的整数休息时间，例如“歇 5 分钟”。',
+    );
+  // Only carry the previous route into a short, unambiguous follow-up.
   const follow =
     o.previous &&
     rest !== undefined &&
-    /^(?:如果|假如|那|再|换成|改成|要是|路上|路途中|中途|途中|这条路|轮椅|慢行|拄杖|助行|轻松步行|就医优先|[，, ])*(?:歇(?:一歇|息)?|休息|停留)(?:了|个)?\s*[\d零一二两三四五六七八九十]+\s*分(?:钟)?(?:呢|的话|还要多久|要多久|行吗|可以吗|能到吗|会超时吗|怎么样|够吗|[?？。，, ])*$/.test(
+    /^(?:如果|假如|那|再|换成|改成|要是|路上|路途中|中途|途中|这条路|轮椅|慢行|拄杖|助行|轻松步行|就医优先|[，, ])*休息\d+分钟(?:呢|的话|还要多久|要多久|行吗|可以吗|能到吗|会超时吗|怎么样|够吗|[?？。，, ])*$/.test(
       text,
     )
       ? o.previous
@@ -107,6 +112,8 @@ export async function runCareAgent(o: AgentChatOptions): Promise<AgentChatRespon
       `五维权重口径采用医院车程、步行负担、日常配套、休闲绿地和交通环境。按${persona.name}每秒 ${persona.walkingSpeedMps} 米估算，用路线米数除以步速和 60，再加天桥、台阶、过街等假设耗时。15 分钟只算单程。缺项会注明，未查到障碍也不能确认无障碍。换城市需要重新搜索设施并核实入口。`,
     );
   }
+  if ((text.match(/\d+\s*米/g) ?? []).length > 1)
+    return answer('general', '请合计距离后一次只输入一段单程路线，距离用整数米。');
   const meters = text.match(/(-?\d+(?:\.\d+)?)\s*米(?!\/|每|秒)/);
   const ambiguousDistance = /(?:每秒|步速)\s*\d+(?:\.\d+)?\s*米|\d+\s*(公里|千米)/.test(text);
   if (ambiguousDistance && !/^[\u4e00-\u9fa5]*步速怎么算/.test(text))
@@ -216,7 +223,7 @@ export async function runCareAgent(o: AgentChatOptions): Promise<AgentChatRespon
       !asked &&
       /[\u4e00-\u9fa5]{2,}(?:市|区|村|路|街道|花园|小区)/.test(
         text.replace(
-          /菜市场|社区|这个片区|本小区|当前小区|这个小区|这条路|哪些路|步行路线|一路|这几条路|哪条路|的路上|走路|路线|过马路|路口|这段路|沿路|街道办|有几条路|查路|去的路|顺路/g,
+          /菜市场|农贸市场|社区|这个片区|本小区|当前小区|这个小区|这条路|哪些路|步行路线|一路|这几条路|哪条路|的路上|走路|路线|过马路|路口|这段路|沿路|街道办|有几条路|查路|去的路|顺路/g,
           '',
         ),
       ) &&

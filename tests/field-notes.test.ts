@@ -82,6 +82,27 @@ describe('常用问法与口径', () => {
     ['对比这两个地点', 'compare', '仅按双方共同'],
     ['对比桃源村和翠苑一区', 'general', '两地对比'],
     ['我应该吃什么药', 'general', '咨询'],
+    ['轮椅去社区门诊多久', 'route', '社区医疗'],
+    ['去门诊要多久', 'route', '14.1 分钟'],
+    ['去医院门诊要多久', 'route', '普通驾车'],
+    ['去药铺呢', 'route', '310 米'],
+    ['步行到农贸市场要多久', 'route', '340 米'],
+    ['公园附近的卫生间在哪', 'general', '没有核实公厕'],
+    ['去社区门诊路上有座椅吗', 'general', '座椅'],
+    ['走四百五十米，歇半小时', 'calculator', '41.5 分钟'],
+    ['走450米，歇半个小时', 'calculator', '41.5 分钟'],
+    ['走一千零五十米，不休息', 'calculator', '26.9 分钟'],
+    ['走一百二十米，休息一刻钟', 'calculator', '18.1 分钟'],
+    ['走两百米，休息一个小时', 'calculator', '65.1 分钟'],
+    ['走五百米，休息一小时五分钟', 'calculator', '77.8 分钟'],
+    ['走 450 米，歇一个半小时', 'calculator', '101.5 分钟'],
+    ['走 450 米，歇两小时', 'general', '整数休息时间'],
+    ['走450米，休息三分钟半', 'general', '整数休息时间'],
+    ['走450米，歇五分钟再歇三分钟', 'general', '合计'],
+    ['走450米，休息一会', 'general', '整数休息时间'],
+    ['先走120米再走300米', 'general', '合计距离'],
+    ['走一百二米', 'general', '整数米'],
+    ['步速是0.7米/秒，走500米', 'general', '调整偏好'],
   ])('%s', async (message, intent, part) => {
     const a = await runCareAgent({
       message,
@@ -103,6 +124,14 @@ describe('常用问法与口径', () => {
     expect(second.context?.persona.id).toBe('wheelchair_assisted');
     expect(second.routeTarget).toBe(first.routeTarget);
     expect(second.restMinutes).toBe(3);
+    for (const [q, minutes] of [
+      ['路上歇半小时呢？', 30],
+      ['那休息一刻钟呢', 15],
+    ] as const) {
+      const reply = await ask(q);
+      expect(reply.routeTarget).toBe(first.routeTarget);
+      expect(reply.restMinutes).toBe(minutes);
+    }
     expect((await ask('买药休息3分钟呢')).routeTarget).not.toBe(first.routeTarget);
     expect((await ask('深圳市南山区桃源村歇三分钟呢')).reply).not.toContain('翠苑');
     expect((await ask('我胸痛，歇三分钟呢')).intent).toBe('emergency');
