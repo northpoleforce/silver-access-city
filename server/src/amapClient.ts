@@ -176,6 +176,13 @@ export class AmapWebClient {
       city,
       citylimit: city ? 'true' : 'false',
     });
+    const priority = (item: Candidate) => {
+      const exact = keywords.endsWith(item.name) || item.name === keywords;
+      return (
+        (exact ? 100 : 0) +
+        (item.kind === '住宅' ? 10 : item.kind === '出入口' ? 7 : item.kind === '交通站点' ? -5 : 0)
+      );
+    };
     return (json.tips ?? [])
       .flatMap((t) => {
         const location = coordinates(t.location),
@@ -183,7 +190,7 @@ export class AmapWebClient {
           adcode = str(t.adcode);
         if (!location || !name || !/^\d{6}$/.test(adcode)) return [];
         const region = str(t.district),
-          address = str(t.address),
+          address = str(t.address).replace(/_?x000[dD]_?/g, ' '),
           type = str(t.typecode);
         const match = region.match(/^(?:.*?(?:省|自治区))?([^省市]+?市)(.*)$/);
         const kind = type.startsWith('1203')
@@ -208,6 +215,7 @@ export class AmapWebClient {
           },
         ];
       })
+      .sort((a, b) => priority(b) - priority(a))
       .slice(0, 8);
   }
   async searchAround(

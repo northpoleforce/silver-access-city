@@ -69,6 +69,7 @@ const candidates = new Ephemeral<{ place: Candidate; logs: AmapApiCallLog[] }>(1
 const results = new Ephemeral<EvaluationResult>(170, 15 * 60000);
 const liveByPlace = new Ephemeral<EvaluationResult>(80, 5 * 60000);
 const inflight = new Map<string, Promise<EvaluationResult>>();
+const loadingImages = new Map<string, Promise<Uint8Array>>();
 const staticImages = new Ephemeral<Uint8Array>(20, 5 * 60000);
 
 export async function searchPlaces(query: string, city?: string) {
@@ -99,10 +100,20 @@ export async function getStaticMap(id: string, index: number) {
   const key = id + '-' + index;
   const existing = staticImages.get(key);
   if (existing) return existing;
-  const client = new AmapWebClient();
-  const bytes = await client.staticMap(item.location, route.targetLocation, route.polyline);
-  staticImages.set(key, bytes);
-  return bytes;
+  if (!loadingImages.has(key)) {
+    const client = new AmapWebClient();
+    loadingImages.set(
+      key,
+      client
+        .staticMap(item.location, route.targetLocation, route.polyline)
+        .then((bytes) => {
+          staticImages.set(key, bytes);
+          return bytes;
+        })
+        .finally(() => loadingImages.delete(key)),
+    );
+  }
+  return loadingImages.get(key)!;
 }
 type Inputs = {
   anchor: Anchor;
@@ -202,10 +213,10 @@ const groups: [PoiCategory, string, string, number, RegExp][] = [
   ['pharmacy', '', '090601', 1500, /药房|药店|大药|医药|药铺|药品|药局/],
   [
     'community_clinic',
-    '社区卫生服务|卫生服务站|社区医院',
+    '社区卫生服务|卫生服务站|社区医院|社康中心|社区健康服务',
     '',
     1500,
-    /社区卫生|卫生服务|社区医院|卫生院/,
+    /社区卫生|卫生服务|社区医院|卫生院|社康|社区健康服务/,
   ],
   [
     'elder_care',
@@ -238,7 +249,9 @@ async function evaluateLive(o: EvaluateOptions, persona: SeniorPersona, client: 
         .filter(
           (p) =>
             include.test(p.name + (category === 'transit' ? p.type : '')) &&
-            !/停车场|停车库|广告|出入口|停车位|便利店|公司|管理处|门诊|楼|问诊|住院部|输液|治疗中心|体检|母婴室|内部专用|体检|急诊|胸痛|病区|病房|整形|动物|宠物|口腔|美容|仓库|售票处|[东南西北正]\d*门|洗手间/.test(
+            (category !== 'hospital_er' ||
+              !/楼|中心[^院]*室|[0-9]号|分部|医技|检验|药房|配药|办公室|科[室部]?$/.test(p.name)) &&
+            !/停车场|停车库|广告|出入口|停车位|便利店|公司|管理处|门诊|问诊|住院部|输液|治疗中心|体检|母婴室|内部专用|急诊|胸痛|病区|病房|整形|动物|宠物|口腔|美容|烟酒|仓库|售票处|[东南西北正]\d*门|洗手间/.test(
               p.name,
             ),
         )
