@@ -3,7 +3,7 @@ import { cleanup, render, screen, within, waitFor } from '@testing-library/react
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App';
-import { visitKey } from '../src/components/Visits';
+import { visitKey, savedVisits, saveVisit } from '../src/savedVisits';
 import { localDemo } from '../src/api';
 
 const network = vi.fn();
@@ -35,6 +35,10 @@ beforeEach(() => {
   history.replaceState({}, '', '/');
   const storage = new Map<string, string>();
   vi.stubGlobal('localStorage', {
+    get length() {
+      return storage.size;
+    },
+    key: (index: number) => Array.from(storage.keys())[index] ?? null,
     setItem: (k: string, v: string) => storage.set(k, v),
     getItem: (k: string) => storage.get(k) ?? null,
     removeItem: (k: string) => storage.delete(k),
@@ -119,6 +123,81 @@ describe('家庭端完整旅程', () => {
     await user.click(button('确认清空本地点？'));
     expect(screen.queryByDisplayValue('北门台阶')).toBeNull();
     expect(network).not.toHaveBeenCalled();
+  });
+  it('本机核查记录可跨刷新找回、取消删除或删除，不会清除其他站内设置', async () => {
+    const user = open();
+    await user.click(button('现场核查'));
+    await user.click(button('有问题'));
+    await user.click(screen.getByRole('checkbox'));
+    await user.type(screen.getByRole('textbox', { name: '楼栋电梯现场备注1' }), '需要坡道');
+    expect(savedVisits()).toMatchObject([{ demoId: 'hz-cuiyuan', count: 1 }]);
+    cleanup();
+    history.replaceState({}, '', '/');
+    render(<App />);
+    await user.click(button('更多工具'));
+    await user.click(dialog().getByRole('button', { name: /本机核查记录/ }));
+    await user.click(dialog().getByRole('button', { name: '继续核查' }));
+    expect(screen.getByDisplayValue('需要坡道')).toBeTruthy();
+    await user.click(button('查看本机记录'));
+    await user.click(dialog().getByRole('button', { name: '删除记录' }));
+    await user.click(dialog().getByRole('button', { name: '取消删除' }));
+    expect(savedVisits()).toHaveLength(1);
+    await user.click(dialog().getByRole('button', { name: '删除记录' }));
+    await user.click(dialog().getByRole('button', { name: '确认删除' }));
+    expect(dialog().getByText('还没有保存的地点')).toBeTruthy();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByDisplayValue('需要坡道')).toBeNull();
+    expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(false);
+    expect(localStorage.getItem('silver.v2.large')).toBe('no');
+    expect(network).not.toHaveBeenCalled();
+  });
+  it('重新确认真实起点需要主动操作，匹配入口后才恢复', async () => {
+    const user = open(true);
+    const place = {
+      ...localDemo('hz-cuiyuan'),
+      dataSourceMode: 'live_amap' as const,
+      queryAddress: '翠苑一区',
+    };
+    const key = 'silver.v2.' + visitKey(place);
+    saveVisit(place, { checks: { entrance: { answer: 'issue', note: '斜坡' } } });
+    expect(localStorage.getItem(key)).not.toContain(place.requestId);
+    expect(localStorage.getItem(key)).not.toContain('walkingAudits');
+    await user.click(button('更多工具'));
+    await user.click(dialog().getByRole('button', { name: /本机核查记录/ }));
+    await user.click(dialog().getByRole('button', { name: '重新确认起点' }));
+    expect(network).not.toHaveBeenCalled();
+    network.mockResolvedValueOnce(
+      Response.json({
+        places: [
+          { placeId: 'b', name: '西门', district: '杭州', address: '测试', kind: '出入口' },
+          { placeId: 'a', name: '翠苑一区', district: '杭州', address: '测试', kind: '住宅' },
+        ],
+      }),
+    );
+    network.mockResolvedValueOnce(Response.json({ ...place, location: { lng: 120, lat: 30 } }));
+    network.mockResolvedValueOnce(Response.json(place));
+    await user.click(dialog().getByRole('button', { name: '搜索' }));
+    await user.click(await dialog().findByRole('button', { name: /西门/ }));
+    expect(await dialog().findByText(/这不是当时保存的出发点/)).toBeTruthy();
+    expect(localStorage.getItem(key)).toContain('斜坡');
+    await user.click(dialog().getByRole('button', { name: /翠苑一区/ }));
+    expect(await screen.findByDisplayValue('斜坡')).toBeTruthy();
+  });
+  it('损坏和旧版记录仍能从本机列表移除，禁用存储不会中断核查', async () => {
+    localStorage.setItem('silver.v2.visit.demo.old', 'not-json');
+    expect(savedVisits()?.[0].name).toContain('旧版');
+    vi.stubGlobal('localStorage', {
+      get length() {
+        throw new Error('no storage');
+      },
+    });
+    expect(savedVisits()).toBeNull();
+    const user = open();
+    await user.click(button('现场核查'));
+    await user.click(button('已确认'));
+    await user.click(screen.getByRole('checkbox'));
+    expect(screen.getByText('无法在本机保存，请下载报告。')).toBeTruthy();
+    expect(screen.getByText(/已核查 1/)).toBeTruthy();
   });
   it('助手快捷入口、追问和紧急提醒都在本机执行', async () => {
     const user = open(true);

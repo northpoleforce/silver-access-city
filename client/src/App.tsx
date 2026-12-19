@@ -21,14 +21,15 @@ import type {
   SeniorPersonaId,
   VisitRecord,
 } from '../../shared/src/types';
-import { api, localMetadata, readLocal, storeLocal, type Meta } from './api';
+import { api, localMetadata, readLocal, storeLocal, storagePrefix, type Meta } from './api';
 import { Dialog, ModeBar, Notice } from './components/Common';
 import { LocationPicker } from './components/LocationPicker';
 import { LifeCircle, RouteDetails, CareInfo } from './components/LifeCircle';
 import { Chat } from './components/Chat';
 import { Compare } from './components/Compare';
 import { Preferences } from './components/Preferences';
-import { PrintReport, readVisit, Share, VisitList, visitKey } from './components/Visits';
+import { PrintReport, SavedVisits, Share, VisitList } from './components/Visits';
+import { readVisit, visitKey, type SavedVisit } from './savedVisits';
 import {
   Benchmark,
   CalculatorView,
@@ -41,7 +42,17 @@ import {
 
 type Page = 'home' | 'compare' | 'visit';
 type Panel =
-  Tool | 'tools' | 'preferences' | 'chat' | 'share' | 'route' | 'left' | 'right' | 'lookup' | 'samples';
+  | Tool
+  | 'tools'
+  | 'preferences'
+  | 'chat'
+  | 'share'
+  | 'route'
+  | 'left'
+  | 'right'
+  | 'lookup'
+  | 'samples'
+  | 'resume';
 const pages = [
   ['home', '生活圈', House],
   ['compare', '两地对比', ArrowLeftRight],
@@ -58,6 +69,7 @@ const titles: Record<Panel, string> = {
   right: '选择地点 B',
   lookup: '查找地点',
   samples: '选择示例社区',
+  resume: '重新确认核查起点',
 };
 type Ready = { meta: Meta; first: EvaluationResult; second: EvaluationResult };
 function currentPage(): Page {
@@ -122,7 +134,23 @@ function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; tog
   const [restTrial, setRestTrial] = useState<{ target: string; minutes: number }>();
   const [query, type] = useState('');
   const [history, update] = useState<Record<string, VisitRecord>>({});
+  const [resume, setResume] = useState<SavedVisit>();
   const main = useRef<HTMLElement>(null);
+  function forget(key: string) {
+    update((entries) => {
+      const next = { ...entries };
+      delete next[key];
+      return next;
+    });
+  }
+  useEffect(() => {
+    function sync(e: StorageEvent) {
+      if (e.key === null) update({});
+      else if (e.key.startsWith(storagePrefix + 'visit.')) forget(e.key.slice(storagePrefix.length));
+    }
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
   const r = reprofile(first, id, weights, speed);
   const other = second ? reprofile(second, id, weights, speed) : undefined;
   const index = Math.min(selected, r.walkingAudits.length - 1);
@@ -227,6 +255,24 @@ function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; tog
   const visited = r.offlineChecklist.filter((row) => record.checks?.[row.id]).length;
   function content(p: Panel): ReactNode {
     switch (p) {
+      case 'saved':
+        return (
+          <SavedVisits
+            live={ready.meta.live}
+            visit={visit}
+            remove={forget}
+            resume={(row) => {
+              if (row.demoId) {
+                pick(api.demo(row.demoId));
+                visit();
+              } else {
+                setResume(row);
+                open('resume');
+              }
+            }}
+          />
+        );
+      case 'resume':
       case 'left':
       case 'right':
       case 'lookup':
@@ -236,7 +282,11 @@ function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; tog
             meta={ready.meta}
             example={p === 'samples'}
             initial={p === 'lookup' ? query : ''}
-            pick={pick}
+            resume={p === 'resume' ? resume : undefined}
+            pick={(place) => {
+              pick(place);
+              if (p === 'resume') visit();
+            }}
             calculate={() => open('calc')}
             other={p === 'right' ? r : undefined}
           />
@@ -445,6 +495,7 @@ function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; tog
             update={(next) => update({ ...history, [visitKey(r)]: next })}
             share={share}
             change={lookup}
+            manage={() => open('saved')}
           />
         )}
       </main>

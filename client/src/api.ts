@@ -153,17 +153,18 @@ export function download(name: string, text: string) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
+export const storagePrefix = 'silver.v2.';
 export function readLocal(key: string) {
   try {
-    return localStorage.getItem('silver.v2.' + key);
+    return localStorage.getItem(storagePrefix + key);
   } catch {
     return null;
   }
 }
 export function storeLocal(key: string, value: string) {
   try {
-    if (value === '') localStorage.removeItem('silver.v2.' + key);
-    else localStorage.setItem('silver.v2.' + key, value);
+    if (value === '') localStorage.removeItem(storagePrefix + key);
+    else localStorage.setItem(storagePrefix + key, value);
     return true;
   } catch {
     return false;

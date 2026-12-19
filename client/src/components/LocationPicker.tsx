@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronRight, MapPin, Search, Building2, Calculator } from 'lucide-react';
+import { visitKey, type SavedVisit } from '../savedVisits';
 import { api, msg, type Meta } from '../api';
 import type { EvaluationResult, PlaceCandidate, LookupProgress } from '../../../shared/src/types';
 import { locationWarning } from '../../../shared/src/safety';
@@ -12,6 +13,7 @@ export function LocationPicker({
   pick,
   calculate,
   other,
+  resume,
 }: {
   meta: Meta;
   initial?: string;
@@ -19,9 +21,10 @@ export function LocationPicker({
   pick: (r: EvaluationResult) => void;
   calculate: () => void;
   other?: EvaluationResult;
+  resume?: SavedVisit;
 }) {
-  const [query, setQuery] = useState(initial);
-  const [city, setCity] = useState('');
+  const [query, setQuery] = useState(resume?.name ?? initial);
+  const [city, setCity] = useState(resume?.city ?? '');
   const [places, setPlaces] = useState<PlaceCandidate[]>();
   const [error, setError] = useState('');
   const [pending, setPending] = useState('');
@@ -30,7 +33,7 @@ export function LocationPicker({
   const controller = useRef<AbortController | null>(null);
   const results = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const canUseDemo = !other || other.dataSourceMode === 'demo',
+  const canUseDemo = !resume && (!other || other.dataSourceMode === 'demo'),
     canLive = meta.live && (!other || other.dataSourceMode === 'live_amap');
   function stop() {
     controller.current?.abort();
@@ -91,6 +94,10 @@ export function LocationPicker({
             if (!c.signal.aborted) report(value);
           }));
       if (c.signal.aborted) return;
+      if (resume && visitKey(r) !== resume.key) {
+        setError('这不是当时保存的出发点，记录未变。请核对小区和出入口，再选一次。');
+        return;
+      }
       if (other && r.location.lng === other.location.lng && r.location.lat === other.location.lat) {
         setError('这是同一个起点，请选择另一处地址。');
         return;
@@ -107,6 +114,12 @@ export function LocationPicker({
   return (
     <div className="modalbody locationpanel">
       {error && <Notice>{error}</Notice>}
+      {resume && !pending && (
+        <p className="subtle">
+          上次保存的是{resume.city}
+          {resume.district} · {resume.name}。点搜索后重新选择同一起点，记录不会套用到其他地点。
+        </p>
+      )}
       {!evaluating && canLive && canUseDemo && (
         <div role="group" className="switch" aria-label="地点类型">
           <button

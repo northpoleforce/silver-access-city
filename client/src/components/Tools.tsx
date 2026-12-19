@@ -10,6 +10,7 @@ import {
   Cloud,
   Download,
   Grid3X3,
+  NotebookTabs,
   Info,
   Minus,
   Plus,
@@ -22,12 +23,13 @@ import type { EvaluationResult, PoiCategory, SeniorPersonaId } from '../../../sh
 import { api, download } from '../api';
 import { CopyButton, Notice, placeName, Source } from './Common';
 
-export type Tool = 'calc' | 'grid' | 'benchmark' | 'evidence';
+export type Tool = 'calc' | 'grid' | 'benchmark' | 'evidence' | 'saved';
 export const toolTitles = {
   calc: '手算路线',
   grid: '社区走访',
   benchmark: '方法对照',
   evidence: '来源与评分依据',
+  saved: '本机核查记录',
 };
 export function ToolMenu({ go }: { go: (t: Tool) => void }) {
   return (
@@ -37,6 +39,7 @@ export function ToolMenu({ go }: { go: (t: Tool) => void }) {
         { k: 'grid', Icon: Grid3X3, note: '找出适合优先实地查看的片区' },
         { k: 'benchmark', Icon: ChartNoAxesColumn, note: '十城高德检索与固定样例复算' },
         { k: 'evidence', Icon: ClipboardList, note: '查看假设、数据缺口与高德请求' },
+        { k: 'saved', Icon: NotebookTabs, note: '继续核查，或删除你选择保存的记录' },
       ].map(({ k, Icon, note }) => (
         <button key={k} onClick={() => go(k as Tool)}>
           <Icon />
@@ -268,7 +271,8 @@ export function Evidence({ r }: { r: EvaluationResult }) {
           15 分钟后失效。服务商可能按其政策处理访问记录。
         </p>
         <p>
-          网页助手在浏览器内按规则读取本次评估，提问内容不会上传。现场核查记录仅保留在页面或你选定的本机存储中。
+          网页助手在浏览器内按规则读取本次评估，提问内容不会上传。现场核查记录仅留在当前页，或按你的选择保存在本机。可在“更多工具
+          → 本机核查记录”中删除。
         </p>
       </details>
     </div>

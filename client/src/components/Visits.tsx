@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import type { EvaluationResult, VisitRecord } from '../../../shared/src/types';
 import { WalkLog } from './FieldLog';
-import { readFieldNotes, observations, restSummary } from '../../../shared/src/fieldNotes';
+import { observations, restSummary } from '../../../shared/src/fieldNotes';
 import { scoreText, sourceText } from '../../../shared/src/analysis';
 import { poiLabels } from '../../../shared/src/scoring';
 import { generateEvaluationMarkdownReport, timeLabel } from '../../../shared/src/reports';
@@ -21,12 +21,8 @@ import { familyCard } from '../familyCard';
 import { download, readLocal, storeLocal } from '../api';
 import { CopyButton, placeName, Source } from './Common';
 
-export function visitKey(r: EvaluationResult) {
-  return 'visit.' + [r.dataSourceMode, r.location.lng.toFixed(6), r.location.lat.toFixed(6)].join('.');
-}
-export function readVisit(r: EvaluationResult): VisitRecord {
-  return readFieldNotes(r, readLocal(visitKey(r)));
-}
+import { saveVisit, visitKey, savedVisits, type SavedVisit } from '../savedVisits';
+
 export function VisitList({
   index,
   r,
@@ -34,6 +30,7 @@ export function VisitList({
   update,
   share,
   change,
+  manage,
 }: {
   index: number;
   r: EvaluationResult;
@@ -41,16 +38,17 @@ export function VisitList({
   update: (c: VisitRecord) => void;
   share: () => void;
   change: () => void;
+  manage: () => void;
 }) {
   const [clear, confirm] = useState(false);
   const [status, say] = useState('');
-  const [saved, save] = useState(!!readLocal(visitKey(r)));
+  const saved = !!readLocal(visitKey(r));
   const done = r.offlineChecklist.filter((c) => record.checks?.[c.id]);
   function edit(next: VisitRecord) {
     update(next);
     confirm(false);
     say('');
-    if (saved && !storeLocal(visitKey(r), JSON.stringify(next))) say('本机保存失败，离开前请下载报告。');
+    if (saved && !saveVisit(r, next)) say('本机保存失败，离开前请下载报告。');
   }
   function answer(id: string, value: 'pass' | 'issue') {
     const next = { ...record.checks };
@@ -129,15 +127,20 @@ export function VisitList({
           checked={saved}
           onChange={(e) => {
             const next = e.target.checked;
-            if (storeLocal(visitKey(r), next ? JSON.stringify(record) : '')) {
-              save(next);
+            if (next ? saveVisit(r, record) : storeLocal(visitKey(r), '')) {
               say(next ? '已保存，下次查询相同起点时可继续。' : '已移除本机保存的副本。');
             } else say('无法在本机保存，请下载报告。');
           }}
         />
         在本机保存此地点和核查结果（含实走记录）
       </label>
-      <p className="fine">默认仅保留在当前页面，刷新将清空。在共用设备上请勿勾选。</p>
+      <p className="fine">
+        默认刷新即清空。勾选后保留公共地名、起点坐标、核查和实走记录，共用设备请勿勾选。
+      </p>
+      <button className="link" onClick={manage}>
+        <FileCheck2 size={18} />
+        查看本机记录
+      </button>
       <p role="status">{status}</p>
       <div className="line spread">
         <button
@@ -148,7 +151,6 @@ export function VisitList({
             if (saved) {
               if (!storeLocal(visitKey(r), ''))
                 return say('页面记录已清空，但本机保存的副本删除失败。请在浏览器中清除本站数据。');
-              save(false);
             }
             say('已清空此处核查记录。');
           }}
@@ -315,5 +317,94 @@ export function PrintReport({ r, record }: { r: EvaluationResult; record: VisitR
       <p>{r.weatherCare?.familyShareCard}</p>
       <p>{r.limitations.join(' ')}</p>
     </article>
+  );
+}
+
+export function SavedVisits({
+  live,
+  resume,
+  remove,
+  visit,
+}: {
+  live: boolean;
+  resume: (row: SavedVisit) => void;
+  remove: (key: string) => void;
+  visit: () => void;
+}) {
+  const rows = savedVisits();
+  const [pending, confirm] = useState<string>();
+  const [status, say] = useState('');
+  function erase(row: SavedVisit) {
+    if (pending !== row.key) return confirm(row.key);
+    if (!storeLocal(row.key, '')) {
+      say('无法删除。请打开浏览器的站点设置，清除本站数据。');
+      return;
+    }
+    confirm(undefined);
+    remove(row.key);
+    say('已删除该地点的本机和页面记录。');
+  }
+  return (
+    <div className="modalbody savedvisits">
+      <p>这里只显示你勾选保存的核查记录。不会同步到其他设备。</p>
+      {!rows ? (
+        <p role="alert">浏览器没有允许访问本机存储，仍可在当前页面核查和下载报告。</p>
+      ) : !rows.length ? (
+        <div className="subtle">
+          <b>还没有保存的地点</b>
+          <p>在“现场核查”填好后，勾选“在本机保存”，下次就能在这里找到。</p>
+        </div>
+      ) : (
+        rows.map((row) => (
+          <article key={row.key} className="savedrow">
+            <p className="fine">
+              {row.live ? '高德起点' : '示例练习'}
+              {row.updatedAt ? ' · ' + timeLabel(row.updatedAt) + ' 保存' : ''}
+            </p>
+            <h3>{row.name}</h3>
+            {row.updatedAt ? (
+              <p>
+                已核查 {row.count} 项 · 实走记录 {row.walks} 条
+              </p>
+            ) : (
+              <p>没有地名信息。再次选择原起点即可尝试读取旧记录。</p>
+            )}
+            {row.live && row.updatedAt && (
+              <p className="fine">
+                {live
+                  ? '继续时请重新搜索并确认原出入口。只对相同起点恢复核查，实走记录还须匹配原路线。'
+                  : '实时检索暂不可用。下次确认原起点后再继续。'}
+              </p>
+            )}
+            {pending === row.key && (
+              <p className="fine">删除会清除本机和当前页上的这份记录，无法恢复。</p>
+            )}
+            <div className="line">
+              {pending === row.key ? (
+                <button className="secondary" onClick={() => confirm(undefined)}>
+                  取消删除
+                </button>
+              ) : (
+                (row.demoId || (row.live && row.updatedAt && live)) && (
+                  <button className="secondary" onClick={() => resume(row)}>
+                    {row.live ? '重新确认起点' : '继续核查'}
+                    <ChevronRight size={17} />
+                  </button>
+                )
+              )}
+              <button className="link erase" onClick={() => erase(row)}>
+                <Trash2 size={17} />
+                {pending === row.key ? '确认删除' : '删除记录'}
+              </button>
+            </div>
+          </article>
+        ))
+      )}
+      <p role="status">{status}</p>
+      <button className="link" onClick={visit}>
+        <ClipboardCheck size={18} />
+        核查当前地点
+      </button>
+    </div>
   );
 }
