@@ -1,0 +1,39 @@
+[Unit]
+Description=Silver Access City application
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=silvercity
+Group=silvercity
+WorkingDirectory=/opt/silver-access-city/current
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=3127 TRUST_LOCAL_PROXY=1 AMAP_DAILY_LIMIT=1500
+EnvironmentFile=/etc/silver-access-city/runtime.env
+ExecStart=/usr/local/bin/node --max-old-space-size=192 dist/server/server/src/index.js
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=25
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectKernelLogs=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictRealtime=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+UMask=0077
+TasksMax=48
+MemoryHigh=260M
+MemoryMax=360M
+CPUQuota=80%
+
+[Install]
+WantedBy=multi-user.target
