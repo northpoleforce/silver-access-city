@@ -1,0 +1,924 @@
+{
+  "started": "2026-12-19T18:42:18.053Z",
+  "finished": "2026-12-19T18:43:34.219Z",
+  "samples": [
+    {
+      "city": "杭州",
+      "district": "西湖区",
+      "name": "翠苑新村一区",
+      "status": "OK",
+      "result": {
+        "time": "2026-12-19T18:42:25.030Z",
+        "elapsedMs": 6980,
+        "source": "live_amap",
+        "coverage": "full",
+        "routes": 5,
+        "missing": [],
+        "geometry": 5,
+        "stepHints": 0,
+        "driving": 3,
+        "weather": true,
+        "methods": [
+          {
+            "id": "active_elder",
+            "radiusKm": 5,
+            "straight": 5,
+            "walk": 5,
+            "adjusted": 5,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 5
+          },
+          {
+            "id": "slow_cane",
+            "radiusKm": 5,
+            "straight": 5,
+            "walk": 5,
+            "adjusted": 5,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 5
+          },
+          {
+            "id": "wheelchair_assisted",
+            "radiusKm": 5,
+            "straight": 5,
+            "walk": 5,
+            "adjusted": 5,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 5
+          },
+          {
+            "id": "cardio_priority",
+            "radiusKm": 5,
+            "straight": 5,
+            "walk": 5,
+            "adjusted": 5,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 5
+          }
+        ],
+        "endpoints": [
+          {
+            "endpoint": "/v3/assistant/inputtips",
+            "calls": 1,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/direction/walking",
+            "calls": 5,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/place/around",
+            "calls": 8,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/weather/weatherInfo",
+            "calls": 2,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v5/direction/driving",
+            "calls": 3,
+            "failures": 0
+          }
+        ]
+      }
+    },
+    {
+      "city": "深圳",
+      "district": "南山区",
+      "name": "桃源村",
+      "status": "OK",
+      "result": {
+        "time": "2026-12-19T18:42:31.757Z",
+        "elapsedMs": 6721,
+        "source": "live_amap",
+        "coverage": "full",
+        "routes": 5,
+        "missing": [],
+        "geometry": 5,
+        "stepHints": 0,
+        "driving": 1,
+        "weather": true,
+        "methods": [
+          {
+            "id": "active_elder",
+            "radiusKm": 5,
+            "straight": 5,
+            "walk": 5,
+            "adjusted": 5,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 4
+          },
+          {
+            "id": "slow_cane",
+            "radiusKm": 5,
+            "straight": 4,
+            "walk": 4,
+            "adjusted": 4,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 3
+          },
+          {
+            "id": "wheelchair_assisted",
+            "radiusKm": 5,
+            "straight": 4,
+            "walk": 4,
+            "adjusted": 4,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 2
+          },
+          {
+            "id": "cardio_priority",
+            "radiusKm": 5,
+            "straight": 5,
+            "walk": 4,
+            "adjusted": 4,
+            "loss": 1,
+            "gain": 0,
+            "rest3": 4
+          }
+        ],
+        "endpoints": [
+          {
+            "endpoint": "/v3/assistant/inputtips",
+            "calls": 1,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/direction/walking",
+            "calls": 6,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/place/around",
+            "calls": 8,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/weather/weatherInfo",
+            "calls": 2,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v5/direction/driving",
+            "calls": 1,
+            "failures": 0
+          }
+        ]
+      }
+    },
+    {
+      "city": "北京",
+      "district": "丰台区",
+      "name": "芳城园一区",
+      "status": "OK",
+      "result": {
+        "time": "2026-12-19T18:42:39.623Z",
+        "elapsedMs": 7864,
+        "source": "live_amap",
+        "coverage": "full",
+        "routes": 5,
+        "missing": [],
+        "geometry": 5,
+        "stepHints": 0,
+        "driving": 3,
+        "weather": true,
+        "methods": [
+          {
+            "id": "active_elder",
+            "radiusKm": 5,
+            "straight": 5,
+            "walk": 4,
+            "adjusted": 4,
+            "loss": 1,
+            "gain": 0,
+            "rest3": 4
+          },
+          {
+            "id": "slow_cane",
+            "radiusKm": 5,
+            "straight": 4,
+            "walk": 4,
+            "adjusted": 4,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 4
+          },
+          {
+            "id": "wheelchair_assisted",
+            "radiusKm": 5,
+            "straight": 4,
+            "walk": 4,
+            "adjusted": 4,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 3
+          },
+          {
+            "id": "cardio_priority",
+            "radiusKm": 5,
+            "straight": 4,
+            "walk": 4,
+            "adjusted": 4,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 4
+          }
+        ],
+        "endpoints": [
+          {
+            "endpoint": "/v3/assistant/inputtips",
+            "calls": 1,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/direction/walking",
+            "calls": 7,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/place/around",
+            "calls": 8,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/weather/weatherInfo",
+            "calls": 2,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v5/direction/driving",
+            "calls": 3,
+            "failures": 0
+          }
+        ]
+      }
+    },
+    {
+      "city": "武汉",
+      "district": "洪山区",
+      "name": "保利时代北区",
+      "status": "OK",
+      "result": {
+        "time": "2026-12-19T18:42:47.015Z",
+        "elapsedMs": 7390,
+        "source": "live_amap",
+        "coverage": "partial",
+        "routes": 4,
+        "missing": [
+          "park"
+        ],
+        "geometry": 4,
+        "stepHints": 0,
+        "driving": 3,
+        "weather": true,
+        "methods": [
+          {
+            "id": "active_elder",
+            "radiusKm": 4,
+            "straight": 4,
+            "walk": 4,
+            "adjusted": 4,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 3
+          },
+          {
+            "id": "slow_cane",
+            "radiusKm": 4,
+            "straight": 4,
+            "walk": 3,
+            "adjusted": 3,
+            "loss": 1,
+            "gain": 0,
+            "rest3": 2
+          },
+          {
+            "id": "wheelchair_assisted",
+            "radiusKm": 4,
+            "straight": 4,
+            "walk": 3,
+            "adjusted": 3,
+            "loss": 1,
+            "gain": 0,
+            "rest3": 1
+          },
+          {
+            "id": "cardio_priority",
+            "radiusKm": 4,
+            "straight": 4,
+            "walk": 3,
+            "adjusted": 3,
+            "loss": 1,
+            "gain": 0,
+            "rest3": 3
+          }
+        ],
+        "endpoints": [
+          {
+            "endpoint": "/v3/assistant/inputtips",
+            "calls": 1,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/direction/walking",
+            "calls": 5,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/place/around",
+            "calls": 9,
+            "failures": 1
+          },
+          {
+            "endpoint": "/v3/weather/weatherInfo",
+            "calls": 2,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v5/direction/driving",
+            "calls": 3,
+            "failures": 0
+          }
+        ]
+      }
+    },
+    {
+      "city": "成都",
+      "district": "武侯区",
+      "name": "玉林南路小区",
+      "status": "OK",
+      "result": {
+        "time": "2026-12-19T18:42:55.306Z",
+        "elapsedMs": 8290,
+        "source": "live_amap",
+        "coverage": "full",
+        "routes": 5,
+        "missing": [],
+        "geometry": 5,
+        "stepHints": 0,
+        "driving": 3,
+        "weather": true,
+        "methods": [
+          {
+            "id": "active_elder",
+            "radiusKm": 5,
+            "straight": 4,
+            "walk": 3,
+            "adjusted": 3,
+            "loss": 1,
+            "gain": 0,
+            "rest3": 1
+          },
+          {
+            "id": "slow_cane",
+            "radiusKm": 5,
+            "straight": 4,
+            "walk": 1,
+            "adjusted": 1,
+            "loss": 3,
+            "gain": 0,
+            "rest3": 1
+          },
+          {
+            "id": "wheelchair_assisted",
+            "radiusKm": 5,
+            "straight": 4,
+            "walk": 1,
+            "adjusted": 1,
+            "loss": 3,
+            "gain": 0,
+            "rest3": 1
+          },
+          {
+            "id": "cardio_priority",
+            "radiusKm": 5,
+            "straight": 4,
+            "walk": 1,
+            "adjusted": 1,
+            "loss": 3,
+            "gain": 0,
+            "rest3": 1
+          }
+        ],
+        "endpoints": [
+          {
+            "endpoint": "/v3/assistant/inputtips",
+            "calls": 1,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/direction/walking",
+            "calls": 8,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/place/around",
+            "calls": 8,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/weather/weatherInfo",
+            "calls": 2,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v5/direction/driving",
+            "calls": 3,
+            "failures": 0
+          }
+        ]
+      }
+    },
+    {
+      "city": "广州",
+      "district": "越秀区",
+      "name": "东湖新村",
+      "status": "OK",
+      "result": {
+        "time": "2026-12-19T18:43:02.829Z",
+        "elapsedMs": 7520,
+        "source": "live_amap",
+        "coverage": "full",
+        "routes": 5,
+        "missing": [],
+        "geometry": 5,
+        "stepHints": 0,
+        "driving": 3,
+        "weather": true,
+        "methods": [
+          {
+            "id": "active_elder",
+            "radiusKm": 5,
+            "straight": 5,
+            "walk": 5,
+            "adjusted": 5,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 5
+          },
+          {
+            "id": "slow_cane",
+            "radiusKm": 5,
+            "straight": 5,
+            "walk": 5,
+            "adjusted": 5,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 5
+          },
+          {
+            "id": "wheelchair_assisted",
+            "radiusKm": 5,
+            "straight": 5,
+            "walk": 5,
+            "adjusted": 5,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 5
+          },
+          {
+            "id": "cardio_priority",
+            "radiusKm": 5,
+            "straight": 5,
+            "walk": 5,
+            "adjusted": 5,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 5
+          }
+        ],
+        "endpoints": [
+          {
+            "endpoint": "/v3/assistant/inputtips",
+            "calls": 1,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/direction/walking",
+            "calls": 5,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/place/around",
+            "calls": 9,
+            "failures": 1
+          },
+          {
+            "endpoint": "/v3/weather/weatherInfo",
+            "calls": 2,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v5/direction/driving",
+            "calls": 3,
+            "failures": 0
+          }
+        ]
+      }
+    },
+    {
+      "city": "重庆",
+      "district": "两江新区",
+      "name": "龙湖西苑",
+      "status": "OK",
+      "result": {
+        "time": "2026-12-19T18:43:11.359Z",
+        "elapsedMs": 8528,
+        "source": "live_amap",
+        "coverage": "partial",
+        "routes": 4,
+        "missing": [
+          "community_clinic"
+        ],
+        "geometry": 4,
+        "stepHints": 0,
+        "driving": 3,
+        "weather": true,
+        "methods": [
+          {
+            "id": "active_elder",
+            "radiusKm": 4,
+            "straight": 3,
+            "walk": 3,
+            "adjusted": 3,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 3
+          },
+          {
+            "id": "slow_cane",
+            "radiusKm": 4,
+            "straight": 3,
+            "walk": 2,
+            "adjusted": 2,
+            "loss": 1,
+            "gain": 0,
+            "rest3": 2
+          },
+          {
+            "id": "wheelchair_assisted",
+            "radiusKm": 4,
+            "straight": 3,
+            "walk": 2,
+            "adjusted": 2,
+            "loss": 1,
+            "gain": 0,
+            "rest3": 2
+          },
+          {
+            "id": "cardio_priority",
+            "radiusKm": 4,
+            "straight": 3,
+            "walk": 3,
+            "adjusted": 3,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 2
+          }
+        ],
+        "endpoints": [
+          {
+            "endpoint": "/v3/assistant/inputtips",
+            "calls": 1,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/direction/walking",
+            "calls": 7,
+            "failures": 1
+          },
+          {
+            "endpoint": "/v3/place/around",
+            "calls": 8,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/weather/weatherInfo",
+            "calls": 2,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v5/direction/driving",
+            "calls": 3,
+            "failures": 0
+          }
+        ]
+      }
+    },
+    {
+      "city": "南京",
+      "district": "建邺区",
+      "name": "南湖东路小区",
+      "status": "OK",
+      "result": {
+        "time": "2026-12-19T18:43:19.689Z",
+        "elapsedMs": 8326,
+        "source": "live_amap",
+        "coverage": "full",
+        "routes": 5,
+        "missing": [],
+        "geometry": 5,
+        "stepHints": 0,
+        "driving": 3,
+        "weather": true,
+        "methods": [
+          {
+            "id": "active_elder",
+            "radiusKm": 5,
+            "straight": 5,
+            "walk": 4,
+            "adjusted": 4,
+            "loss": 1,
+            "gain": 0,
+            "rest3": 4
+          },
+          {
+            "id": "slow_cane",
+            "radiusKm": 5,
+            "straight": 5,
+            "walk": 3,
+            "adjusted": 3,
+            "loss": 2,
+            "gain": 0,
+            "rest3": 1
+          },
+          {
+            "id": "wheelchair_assisted",
+            "radiusKm": 5,
+            "straight": 4,
+            "walk": 1,
+            "adjusted": 1,
+            "loss": 3,
+            "gain": 0,
+            "rest3": 1
+          },
+          {
+            "id": "cardio_priority",
+            "radiusKm": 5,
+            "straight": 5,
+            "walk": 4,
+            "adjusted": 4,
+            "loss": 1,
+            "gain": 0,
+            "rest3": 1
+          }
+        ],
+        "endpoints": [
+          {
+            "endpoint": "/v3/assistant/inputtips",
+            "calls": 1,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/direction/walking",
+            "calls": 6,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/place/around",
+            "calls": 8,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/weather/weatherInfo",
+            "calls": 2,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v5/direction/driving",
+            "calls": 3,
+            "failures": 0
+          }
+        ]
+      }
+    },
+    {
+      "city": "西安",
+      "district": "雁塔区",
+      "name": "中海城",
+      "status": "OK",
+      "result": {
+        "time": "2026-12-19T18:43:27.357Z",
+        "elapsedMs": 7666,
+        "source": "live_amap",
+        "coverage": "full",
+        "routes": 5,
+        "missing": [],
+        "geometry": 5,
+        "stepHints": 0,
+        "driving": 3,
+        "weather": true,
+        "methods": [
+          {
+            "id": "active_elder",
+            "radiusKm": 5,
+            "straight": 4,
+            "walk": 3,
+            "adjusted": 3,
+            "loss": 1,
+            "gain": 0,
+            "rest3": 3
+          },
+          {
+            "id": "slow_cane",
+            "radiusKm": 5,
+            "straight": 3,
+            "walk": 3,
+            "adjusted": 3,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 3
+          },
+          {
+            "id": "wheelchair_assisted",
+            "radiusKm": 5,
+            "straight": 3,
+            "walk": 3,
+            "adjusted": 3,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 3
+          },
+          {
+            "id": "cardio_priority",
+            "radiusKm": 5,
+            "straight": 3,
+            "walk": 3,
+            "adjusted": 3,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 3
+          }
+        ],
+        "endpoints": [
+          {
+            "endpoint": "/v3/assistant/inputtips",
+            "calls": 1,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/direction/walking",
+            "calls": 7,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/place/around",
+            "calls": 8,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/weather/weatherInfo",
+            "calls": 2,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v5/direction/driving",
+            "calls": 3,
+            "failures": 0
+          }
+        ]
+      }
+    },
+    {
+      "city": "上海",
+      "district": "浦东新区",
+      "name": "康健新村",
+      "status": "OK",
+      "result": {
+        "time": "2026-12-19T18:43:34.214Z",
+        "elapsedMs": 6856,
+        "source": "live_amap",
+        "coverage": "insufficient",
+        "routes": 5,
+        "missing": [],
+        "geometry": 5,
+        "stepHints": 0,
+        "driving": 0,
+        "weather": true,
+        "methods": [
+          {
+            "id": "active_elder",
+            "radiusKm": 4,
+            "straight": 4,
+            "walk": 4,
+            "adjusted": 4,
+            "loss": 0,
+            "gain": 0,
+            "rest3": 2
+          },
+          {
+            "id": "slow_cane",
+            "radiusKm": 4,
+            "straight": 4,
+            "walk": 2,
+            "adjusted": 2,
+            "loss": 2,
+            "gain": 0,
+            "rest3": 2
+          },
+          {
+            "id": "wheelchair_assisted",
+            "radiusKm": 4,
+            "straight": 3,
+            "walk": 2,
+            "adjusted": 2,
+            "loss": 1,
+            "gain": 0,
+            "rest3": 2
+          },
+          {
+            "id": "cardio_priority",
+            "radiusKm": 4,
+            "straight": 4,
+            "walk": 2,
+            "adjusted": 2,
+            "loss": 2,
+            "gain": 0,
+            "rest3": 2
+          }
+        ],
+        "endpoints": [
+          {
+            "endpoint": "/v3/assistant/inputtips",
+            "calls": 1,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/direction/walking",
+            "calls": 7,
+            "failures": 1
+          },
+          {
+            "endpoint": "/v3/place/around",
+            "calls": 8,
+            "failures": 0
+          },
+          {
+            "endpoint": "/v3/weather/weatherInfo",
+            "calls": 2,
+            "failures": 0
+          }
+        ]
+      }
+    }
+  ],
+  "stats": [
+    {
+      "id": "active_elder",
+      "speed": 0.9,
+      "radiusKm": 47,
+      "straight": 44,
+      "walk": 40,
+      "adjusted": 40,
+      "loss": 4,
+      "gain": 0,
+      "rest3": 34
+    },
+    {
+      "id": "slow_cane",
+      "speed": 0.65,
+      "radiusKm": 47,
+      "straight": 41,
+      "walk": 32,
+      "adjusted": 32,
+      "loss": 9,
+      "gain": 0,
+      "rest3": 28
+    },
+    {
+      "id": "wheelchair_assisted",
+      "speed": 0.55,
+      "radiusKm": 47,
+      "straight": 39,
+      "walk": 30,
+      "adjusted": 30,
+      "loss": 9,
+      "gain": 0,
+      "rest3": 25
+    },
+    {
+      "id": "cardio_priority",
+      "speed": 0.72,
+      "radiusKm": 47,
+      "straight": 42,
+      "walk": 34,
+      "adjusted": 34,
+      "loss": 8,
+      "gain": 0,
+      "rest3": 30
+    }
+  ],
+  "total": 48,
+  "calls": 200,
+  "failures": 4
+}
