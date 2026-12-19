@@ -1,126 +1,70 @@
-# 银龄无障碍城市（SilverAccess City）
+# 银龄无障碍城市 · 银龄生活圈
 
-> **2026 高德空间智能开发者大赛「探图者计划」参赛作品（形态 B｜产品与服务落地型）**  
-> 基于高德空间智能（Web 服务 API / JS API 2.0 / MCP Server / CLI 四端协同）的适老化 15 分钟生活圈评估与康养护航 Agent
+**家人拄杖去社区门诊，路上歇三分钟，能在十五分钟内走到吗？**
 
----
+[打开体验站](https://silver.northpoleforce.top/)　·　[观看演示与下载材料](https://github.com/northpoleforce/silver-access-city/releases/tag/v2.0.0)　·　[作品方案](docs/V2作品方案文档.md)　·　[复现与验收](docs/ACCEPTANCE.md)
 
-## 核心定位与痛点突破
+![银龄生活圈默认演示页，左侧为自绘社区路线，右侧列出五类目的地和按家人步速估算的单程时间](docs/images/home.png)
 
-传统房产、生活和地图工具在评估“老人适不适合住这里”时，往往采用**“1000 米直线距离画圆”**的粗暴口径，忽视了三大致命现实：
-1. **直线距离假象**：小区围墙、快速路、高架桥导致平均路网绕行 **1.38x**（高架割裂片区可达 **2.06x**），且老人步速仅为 0.55–0.90 m/s；
-2. **膝盖与轮椅隐形杀手**：高德步行路径 `steps` 中暗藏的**人行天桥、地下通道、长台阶**对 75+ 岁老人与轮椅家庭几乎构成“一票否决”；
-3. **晚高峰急救生命线缩水**：三甲医院平峰 9 分钟可达，但晚高峰拥堵膨胀至 19 分钟以上，突破心脑血管“黄金 15 分钟”急救红线。
+## 一分钟试用
 
-通过我们在全国 **8 城 35 条真实生活路线** 上的定量基准验证（见 [`docs/benchmark-report.md`](./docs/benchmark-report.md)），传统直线距离 1km 法对 75–84 岁慢行拄杖老人的 **15 分钟生活圈误判率高达 45.7%**（轮椅/助行器群体高达 **51.4%**），单条路线最高低估实际体感耗时 **+34.2 分钟**。
+1. **从示例出发。** 保持“慢行拄杖”，在杭州翠苑一区点击“社区医疗”的详情箭头。单程 520 米，估计 14.1 分钟。歇 3 分钟变成 17.1 分钟。这个案例使用固定资料。
+2. **带着问题去现场。** 选择“记实走用时”，在示例中试填“未走通”。重新打开生活圈、两地对比或分享图片，查看现场提醒。用户自行决定是否在本机保存。
+3. **查一处真实地点。** 输入“深圳市南山区桃源村”，核对名称、行政区和住宅或出入口，再选起点。在“更多工具 → 来源与评分依据”查看本次高德调用。请只输入公共地名。
+4. **核对结论。** 尝试改步速、切轮椅、换另一座城市。也可以问助手“去社区医院要多久”，追问“路上歇 3 分钟呢”。网页问答在浏览器内按规则执行。
 
----
+在“更多工具 → 方法对照”可切换四种默认步速，分别查看[十城高德检索](docs/live-check.md)与[固定样例](docs/benchmark-report.md)。二者都没有线下通行真值。**地图没有提示台阶时，电梯、坡度和实际通行仍待核实。**
 
-## 核心功能矩阵
+<p>
+  <img src="docs/images/mobile.png" alt="手机标准字体" width="224" />
+  <img src="docs/images/large.png" alt="手机大字模式" width="224" />
+  <img src="docs/images/visit.png" alt="扫描打开体验站" width="162" />
+</p>
 
-| 模块 | 核心能力 | 对应高德开放平台能力 |
-| :--- | :--- | :--- |
-| **单点适老诊断工作台** | 5/10/15 分钟不规则适老等时圈、五维评分雷达图、**现场拖动权重滑块实时重算**、**长辈大字关怀模式** | `/v3/geocode/geo`、`/v3/place/around`、`/v3/direction/walking`、`/v5/direction/driving`、`/v3/weather/weatherInfo`、JS API 2.0 |
-| **适老步行阻力 NLP 算子** | 逐段解析步行路径指令，精准识别天桥/地道/台阶/宽主干道过街，计算等效适老时长与膝盖友好度 | `/v3/direction/walking` (`steps`, `instruction`, `assistant_action`) |
-| **双房 / 双康养项目 PK 台** | 任意两处同城/跨城地址同屏对比，五维叠加雷达图 + 天桥数/晚高峰急诊差/买菜体感决定性洞察 | 并发双路全管线编排 |
-| **民政 / 街道办社区补盲台** | 3×3 / 4×4 街区网格扫描，识别急诊、菜场、24h药店、养老助餐薄弱网格，输出财政投入 Top-3 点位建议 | 空间网格衰减算子 + 高德 POI 扫描 |
-| **动态气象康养护航** | 结合实时/72h 预报（低温/温差/雨雪/大风）与小区天桥隐患联动预警，一键复制「子女关怀短卡片」 | `/v3/weather/weatherInfo` (`base` + `all`) |
-| **自然语言康养护航 Agent** | 意图识别（单点评估 / 双房PK / 社区补盲 / 气象护航 / 口径答疑）+ 工具链可视化 Trace + 零空间幻觉约束 | 可选接入 DashScope 通义千问 / OpenAI 兼容模型；无 Key 稳定降级 |
-| **人机闭环线下核查清单** | 坦诚地图边界（楼栋担架电梯、天桥直梯故障、夜间广场舞噪音），自动生成带勾选状态与 Markdown 导出的看房清单 | 人机协同验证闭环 |
-| **高德调用清单与存证抽屉** | 实时记录每次调用的端点、脱敏参数、耗时、条数，支持一键导出评审存证 Markdown | `server/src/auditLogger.ts` |
+## 本机运行
 
----
+采用 Node.js 22.24.0 和 npm 10.9.9 验收。安装前请检查 Node 版本。无密钥即可运行示例、比较、核查、助手、手算和固定基准。
 
-## 架构总览（四端一体）
-
-```text
-silver-access-city/
-├── shared/src/              # 前后端/MCP/CLI 共享纯函数空间算子与类型
-│   ├── types.ts             # 全链路类型定义
-│   ├── barrierParser.ts     # 适老步行阻力 NLP 算子（天桥/地道/绕行/误判检测）
-│   ├── scoring.ts           # 4类长辈画像 + 5维评分公式 + 机构视角 + 不规则等时圈 + 看房核查清单
-│   ├── weatherGuard.ts      # 72小时气象 × 空间阻力耦合护航引擎
-│   └── presets.ts           # 全国 8 城（京/杭/蓉/穗/汉/沪/沈/西）10组实景基准数据集
-├── server/src/              # Express 5 API 服务端 + 高德客户端 + Agent 编排
-│   ├── amapClient.ts        # 高德 Web 服务 API 完整封装（自动超时熔断 + 审计日志）
-│   ├── spatialEngine.ts     # 单点评估 / 双房PK / 社区网格补盲 / 基准对比四大管线
-│   ├── careAgent.ts         # 康养护航自然语言 Agent（LLM 润色 + 确定性工具编排）
-│   ├── auditLogger.ts       # 密钥自动脱敏的高德 API 调用存证器
-│   ├── reportGenerator.ts   # Markdown 评估报告与 PK 报告生成器
-│   └── index.ts             # REST API 与生产构建静态托管
-├── mcp-server/src/index.ts  # 标准 Model Context Protocol (MCP) Server（暴露 7 个适老空间工具）
-├── cli/src/index.ts         # 命令行工具（evaluate / compare / blindspot / benchmark / audit）
-├── client/src/              # React 19 + Vite 6 + Tailwind v4 双引擎地图工作台（支持高德 JS API 2.0）
-├── scripts/
-│   ├── run-benchmark.ts     # 8城35线定量基准对比实验自动化脚本
-│   └── security-scan.ts     # 静态安全与代码质量扫描脚本
-├── tests/                   # Vitest 单元测试与集成测试
-└── docs/                    # 作品方案文档、基准实验报告、安全扫描报告、录屏分镜与答辩卡
-```
-
----
-
-## 快速启动与复现指南
-
-### 1. 环境准备（开箱即用，零 Key 门槛）
-- Node.js >= 20（本项目在 Node v26.15.0 下验证通过）
-
-```bash
-cd silver-access-city
-npm install
-```
-
-### 2. 一键全流程验收（类型检查 + ESLint + 单元测试 + 基准实验 + 安全扫描 + 生产构建）
-```bash
-npm run verify:all
-```
-
-### 3. 启动完整 Web 应用（开发模式 / 生产模式）
-```bash
-# 开发模式（后端 :3001 + 前端 Vite :5173 热更新）
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
 npm run dev
+```
 
-# 或运行已构建的生产单进程服务（http://localhost:3001）
-npm run build
+打开 [本地页面](http://localhost:5173)，开发代理默认指向 127.0.0.1 的 3001 端口。若需真实检索，在本地从 [.env.example](.env.example) 创建只对本人可读的配置文件，按[运维说明](docs/OPERATIONS.md)设置服务端环境变量并重启。浏览器无需输入密钥。
+
+```sh
+npm run verify:all
 npm start
 ```
 
-### 4. 切换 100% 高德全国实时 API 模式（两种方式任选）
-- **方式 A（界面免重启配置，推荐演示用）**：点击页面右上角 **「配置高德 Key」**，填入在 `lbs.amap.com` 申请的 Web 服务 Key（及可选 JS API 2.0 Key / 通义千问 Key），保存即刻生效，可在「高德调用存证」抽屉实时查看每一条 `LIVE` 调用日志。
-- **方式 B（环境变量）**：复制 `.env.example` 为 `.env`，填写 `AMAP_WEB_KEY`、`AMAP_JS_KEY`、`AMAP_JS_SECURITY_CODE`、`LLM_API_KEY`。
+完整检查包括两组 TypeScript 工程、ESLint、Vitest、样例复算、工程约束和生产构建。生产入口默认为 [127.0.0.1:3001](http://127.0.0.1:3001/)。默认校验不消耗高德配额。真实十城检索需显式执行 `npm run study -- --confirm-live`，会重写两份采集材料。
 
-### 5. 启动 MCP Server（供 Claude Desktop / Cursor / OpenCode / Cherry Studio 接入）
-```bash
-npm run mcp
-```
-暴露 7 个标准 MCP 工具：
-- `silver_evaluate_location`
-- `silver_compare_two_locations`
-- `silver_walking_barrier_audit`
-- `silver_emergency_lifeline_check`
-- `silver_weather_care_brief`
-- `silver_community_blindspot_scan`
-- `silver_straight_vs_real_benchmark`
+### 在脚本和助手里复用
 
-### 6. 使用 CLI 批量评估与导出报告
-```bash
-npm run cli -- evaluate "杭州市西湖区翠苑一区" --persona slow_cane --out /tmp/cuiyuan.md
-npm run cli -- compare "杭州市西湖区翠苑一区" "杭州市余杭区良渚文化村白鹭郡"
-npm run cli -- blindspot "北京市朝阳区望京宏昌峻景(紧邻京密路)" --grid 3
-npm run cli -- benchmark --persona wheelchair_assisted
+```sh
+npm run --silent cli -- evaluate 翠苑一区 --demo
+npm run --silent cli -- compare 翠苑一区 良渚文化村 --demo --persona wheelchair_assisted
+npm run --silent cli -- benchmark
+node dist/server/mcp-server/src/index.js
 ```
 
-### 7. Docker 容器化部署
-```bash
-docker build -t silver-access-city:1.0 .
-docker run -p 3001:3001 -e AMAP_WEB_KEY=你的高德WebKey silver-access-city:1.0
-```
+最后一行启动标准输入输出 MCP 服务，等待客户端连接。详见 [HTTP、CLI 和 MCP 示例](docs/INTEGRATIONS.md)。这里使用高德 Web 服务 API，MCP 服务与 CLI 均为本项目实现。
 
----
+## 数据与使用边界
 
-## 配套参赛文档
+- 实时检索经过 Cloudflare、腾讯云新加坡应用与高德。请勿填写私人门牌、联系方式或病历。网页助手、个人备注和步速试算不随查地点请求发送。
+- 时间是按指定步速、路线长度和规则加时得到的单程估算。家人仍须核实休息条件、过街、坡道和服务是否开放。普通医院车程不能预测救护车响应。中国大陆遇急症请立即拨打 120。
+- “演示样例”中的路线、天气及设施为预置数据，仅供试用。服务失败不会拿样例替代真实地点。报告与图片可能包含地名，请确认后再分享。
+- 本仓库按私有作品维护，未附带转授权。涉及第三方 API、地图及依赖的使用遵循各自条款。
 
-- [`docs/V2作品方案文档.md`](./docs/V2作品方案文档.md)：完整作品方案文档（背景痛点、高德能力清单、方法论与公式、实证基准、商业模式、社会价值、透明局限与部署指南）
-- [`docs/benchmark-report.md`](./docs/benchmark-report.md)：自动化生成的 8 城 35 线定量基准对比实验报告
-- [`docs/security-and-quality-report.md`](./docs/security-and-quality-report.md)：自动化生成的静态安全与代码质量扫描报告
-- [`docs/演示录屏分镜脚本与复赛答辩卡.md`](./docs/演示录屏分镜脚本与复赛答辩卡.md)：5 分钟内演示录屏分镜脚本 + 复赛 3 个必答题标准答辩卡
+## 文档导航
+
+| 想做的事 | 从这里开始 |
+| --- | --- |
+| 了解选题与参赛 | [V2 作品方案](docs/V2作品方案文档.md) · [演示与答辩](docs/演示录屏分镜脚本与复赛答辩卡.md) · [符合性待确认稿](docs/SUBMISSION.md) |
+| 检查体验和迭代 | [首轮问题](docs/REVIEW.md) · [交互设计](docs/DESIGN.md) · [验收证据与自评](docs/ACCEPTANCE.md) · [版本变更](CHANGELOG.md) |
+| 检查方法和证据 | [算法与数据边界](docs/ARCHITECTURE.md) · [十城复核](docs/live-check.md) · [单次公网调用记录](docs/live-audit.md) · [固定样例](docs/benchmark-report.md) |
+| 实施试点 | [合作对象、指标与现场走访模板](docs/PILOT.md) |
+| 接入和维护 | [接口文档](docs/INTEGRATIONS.md) · [工程检查](docs/security-and-quality-report.md) · [部署与回滚](docs/OPERATIONS.md) · [贡献指南](CONTRIBUTING.md) |
+
+技术栈为 React 19、Vite、TypeScript、Express 5、Zod 与 MCP SDK。核心计算在 [shared/src](shared/src) 内。网页、服务端、CLI 和 MCP 共用评价规则。原型归档在 `prototype-v1`，请以本版本说明为准。
