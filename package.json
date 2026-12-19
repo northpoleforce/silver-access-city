@@ -17,12 +17,14 @@
     "benchmark": "tsx scripts/run-benchmark.ts",
     "scan": "tsx scripts/security-scan.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p client/tsconfig.json",
-    "lint": "eslint shared server mcp-server cli client/src client/tests scripts tests",
+    "lint": "eslint shared server mcp-server cli client/src client/tests scripts tests ops/*.mjs",
     "test": "vitest run",
-    "verify:all": "npm run typecheck && npm run lint && npm run test && npm run benchmark && npm run scan && npm run build",
+    "verify:all": "npm run typecheck && npm run lint && npm run test && npm run benchmark && npm run scan && npm run chart && npm run build && npm run offline",
     "prebuild:server": "node --input-type=module -e \"import{rmSync}from 'node:fs';rmSync('dist/server',{recursive:true,force:true})\"",
     "study": "tsx scripts/live-check.ts",
-    "smoke": "node ops/smoke.mjs"
+    "smoke": "node ops/smoke.mjs",
+    "offline": "node ops/offline.mjs",
+    "chart": "node scripts/study-chart.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.24.3",

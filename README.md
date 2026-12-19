@@ -39,6 +39,10 @@ npm start
 
 完整检查包括两组 TypeScript 工程、ESLint、Vitest、样例复算、工程约束和生产构建。生产入口默认为 [127.0.0.1:3001](http://127.0.0.1:3001/)。默认校验不消耗高德配额。真实十城检索需显式执行 `npm run study -- --confirm-live`，会重写两份采集材料。
 
+### 断网答辩
+
+完成 `npm run verify:all` 后，可用桌面浏览器直接打开 `artifacts/silver-offline.html`。图标、示意图、固定样例和脚本都在同一份文件。离线文件不发起地图请求，部分浏览器会限制本地文件的复制和持久化，可改用文本或下载报告。`artifacts/silver-study.html` 是单独的四档步速、十个起点交互对照图，两份文件均随版本发布。
+
 ### 在脚本和助手里复用
 
 ```sh
