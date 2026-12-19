@@ -175,7 +175,8 @@ export function RouteDetails({
   visit,
   record,
   log,
-}: { visit: () => void; log: () => void } & Props) {
+  restTrial,
+}: { visit: () => void; log: () => void; restTrial?: { target: string; minutes: number } } & Props) {
   const a = r.walkingAudits[index],
     live = r.dataSourceMode === 'live_amap';
   const observed = record.walks?.[observationKey(a)];
@@ -215,7 +216,8 @@ export function RouteDetails({
         </div>
       )}
       <h3>
-        {routeState(a, r)} · 单程约 {a.elderEquivalentMinutes} 分钟
+        {observed?.minutes === null ? '曾未走通 · 模型估算' : routeState(a, r)} · 单程约{' '}
+        {a.elderEquivalentMinutes} 分钟
       </h3>
       <p>
         直线 {a.straightDistanceMeters} 米，沿路线约 {a.walkingDistanceMeters} 米。按当前步速走{' '}
@@ -229,7 +231,12 @@ export function RouteDetails({
           {r.dataSourceMode === 'demo' ? '示例练习' : '个人记录'} · {observationText(observed)}
         </Notice>
       )}
-      <RestEstimate key={a.targetId} r={r} a={a} />
+      <RestEstimate
+        key={a.targetId}
+        r={r}
+        a={a}
+        initial={restTrial?.target === a.targetId ? restTrial.minutes : undefined}
+      />
       {a.barriers.length > 0 ? (
         <ul className="barriers">
           {a.barriers.map((b, i) => (

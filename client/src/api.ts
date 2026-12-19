@@ -2,6 +2,7 @@ import { demoForPreset, runStraightVsRealBenchmark } from '../../shared/src/asse
 import { runCareAgent } from '../../shared/src/careAgent';
 import { CITY_PRESETS } from '../../shared/src/presets';
 import type {
+  AgentChatResponse,
   EvaluationResult,
   LookupFrame,
   LookupProgress,
@@ -124,9 +125,14 @@ export const api = {
     r: EvaluationResult,
     other: EvaluationResult | undefined,
     weights: ScoreWeights,
+    last?: AgentChatResponse,
   ) =>
     runCareAgent({
       message,
+      previous:
+        last?.routeTarget && last.context
+          ? { routeTarget: last.routeTarget, context: last.context }
+          : undefined,
       currentEvaluation: r,
       comparisonTarget: other,
       personaId: r.persona.id,

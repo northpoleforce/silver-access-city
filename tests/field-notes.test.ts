@@ -69,6 +69,12 @@ describe('常用问法与口径', () => {
     ['走450米，经过两座天桥', 'calculator', '23.5 分钟'],
     ['走 450 米，天桥自带台阶', 'calculator', '17.5 分钟'],
     ['走 450 米，不用过天桥', 'calculator', '11.5 分钟'],
+    ['到社区医院歇三分钟呢？', 'route', '17.1 分钟'],
+    ['社区医疗停留二十一分钟', 'route', '35.1 分钟'],
+    ['走450米，歇三分钟', 'calculator', '14.5 分钟'],
+    ['走４５０米，歇１分钟', 'calculator', '12.5 分钟'],
+    ['走450米，休息-5分钟', 'general', '整数休息时间'],
+    ['社区医疗休息九十一分钟', 'general', '整数休息时间'],
     ['走50000米', 'general', '20000'],
     ['这个小区适合养老吗', 'evaluate', '翠苑'],
     ['要去社康中心', 'route', '社区医疗'],
@@ -89,6 +95,18 @@ describe('常用问法与口径', () => {
       expect(a.selection?.left.walkingAudits.length).toBe(5);
     }
   });
+  it('单条路线追问尊重上轮出行方式，新目的地和新起点优先', async () => {
+    const first = await runCareAgent({ currentEvaluation: r, message: '轮椅去社区医院要多久' });
+    const previous = { context: first.context!, routeTarget: first.routeTarget! };
+    const ask = (message: string) => runCareAgent({ message, previous, currentEvaluation: r });
+    const second = await ask('路上歇三分钟呢？');
+    expect(second.context?.persona.id).toBe('wheelchair_assisted');
+    expect(second.routeTarget).toBe(first.routeTarget);
+    expect(second.restMinutes).toBe(3);
+    expect((await ask('买药休息3分钟呢')).routeTarget).not.toBe(first.routeTarget);
+    expect((await ask('深圳市南山区桃源村歇三分钟呢')).reply).not.toContain('翠苑');
+    expect((await ask('我胸痛，歇三分钟呢')).intent).toBe('emergency');
+  });
   it.each([
     '妈妈突然半边身子无力',
     '胸口有点不舒服',
@@ -96,6 +114,11 @@ describe('常用问法与口径', () => {
     '叫个120',
     '吸不上气',
     '心脏病发作',
+    '老人晕过去了',
+    '快打１２０',
+    '突然说不清话',
+    '老人流血止不住',
+    '怎么叫都没反应',
   ])('紧急优先 %s', (message) => {
     expect(urgent(message)).toBe(true);
     expect(locationWarning(message)).toContain('120');

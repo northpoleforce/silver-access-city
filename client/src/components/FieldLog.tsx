@@ -9,8 +9,16 @@ import {
 } from '../../../shared/src/fieldNotes';
 import { poiLabels } from '../../../shared/src/scoring';
 
-export function RestEstimate({ r, a }: { r: EvaluationResult; a: WalkingRouteAudit }) {
-  const [minutes, change] = useState(3);
+export function RestEstimate({
+  r,
+  a,
+  initial = 3,
+}: {
+  r: EvaluationResult;
+  a: WalkingRouteAudit;
+  initial?: number;
+}) {
+  const [minutes, change] = useState(initial);
   const estimate = withRest(r, a, minutes);
   return (
     <div className="restestimate">
@@ -32,7 +40,7 @@ export function RestEstimate({ r, a }: { r: EvaluationResult; a: WalkingRouteAud
           className="iconbtn"
           aria-label="多休息一分钟"
           onClick={() => change(minutes + 1)}
-          disabled={minutes >= 30}
+          disabled={minutes >= 90}
         >
           <Plus size={18} />
         </button>

@@ -70,6 +70,34 @@ describe('家庭端完整旅程', () => {
     expect(screen.getByRole('alert').textContent).toContain('A 的社区医疗路线');
     expect(network).not.toHaveBeenCalled();
   });
+  it('换到 B 的未走通记录也会优先出现在助手对比里', async () => {
+    const user = open();
+    await user.click(button(/^社区医疗/));
+    await user.click(dialog().getByRole('button', { name: '记实走用时' }));
+    await user.click(button('未走通'));
+    await user.click(button('两地对比'));
+    await user.click(button('交换两地'));
+    await user.click(button('护航助手'));
+    await user.click(dialog().getByRole('button', { name: '对比这两个地点' }));
+    const warning = (await dialog().findByText(/曾记录为未走通/)).textContent ?? '';
+    expect(warning).toMatch(/^B · 翠苑一区的社区医疗路线/);
+    expect(warning).toContain('请先核实或改道');
+    expect(network).not.toHaveBeenCalled();
+  });
+  it('追问休息沿用上一条路线，详情带上实际试算值，重新打开则恢复默认', async () => {
+    const user = open();
+    await user.click(button('护航助手'));
+    await user.type(dialog().getByRole('textbox'), '到社区医院要多久？{Enter}');
+    await dialog().findByText(/14.1 分钟/);
+    await user.type(dialog().getByRole('textbox'), '歇五分钟呢？{Enter}');
+    expect(await dialog().findByText(/休息 5 分钟后/)).toBeTruthy();
+    await user.click(dialog().getAllByRole('button', { name: '打开路线详情' })[1]);
+    expect(dialog().getByText('19.1 分钟')).toBeTruthy();
+    await user.keyboard('{Escape}');
+    await user.click(button(/^社区医疗/));
+    expect(dialog().getByText('17.1 分钟')).toBeTruthy();
+    expect(network).not.toHaveBeenCalled();
+  });
   it('核查默认不存储，选择保存后可撤回，再切换地点不会借用上次答案', async () => {
     const user = open();
     await user.click(button('现场核查'));

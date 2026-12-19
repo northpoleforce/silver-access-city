@@ -342,6 +342,7 @@ export interface AgentChatResponse {
   traces: AgentToolTrace[];
   context?: EvaluationResult;
   routeTarget?: string;
+  restMinutes?: number;
   selection?: { left: EvaluationResult; right: EvaluationResult };
   attachedEvaluation?: EvaluationResult;
   attachedComparison?: CompareResult;

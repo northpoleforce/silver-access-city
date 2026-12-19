@@ -2189,6 +2189,11 @@ progress::-moz-progress-bar {
   padding: 1rem 1.15rem;
   margin: 1.2rem 0;
 }
+.restestimate .counter output {
+  width: auto;
+  min-width: 4.2em;
+  white-space: nowrap;
+}
 .restestimate .counter {
   padding: 0;
   margin-bottom: 0.55rem;
@@ -2237,7 +2242,13 @@ progress::-moz-progress-bar {
     flex-basis: 100%;
   }
   .restestimate .counter {
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 0.35rem;
+  }
+  .restestimate .counter > div {
+    flex: 1 0 100%;
+    text-align: center;
   }
   .restestimate .counter small {
     font-size: 0.8rem;

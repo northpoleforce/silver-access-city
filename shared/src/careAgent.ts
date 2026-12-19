@@ -16,6 +16,7 @@ import { demoForPreset } from './assessment.js';
 
 export interface AgentChatOptions {
   message: string;
+  previous?: { context: EvaluationResult; routeTarget: string };
   currentEvaluation?: EvaluationResult | null;
   comparisonTarget?: EvaluationResult;
   personaId?: SeniorPersonaId;
@@ -36,8 +37,23 @@ function purpose(text: string): PoiCategory | undefined {
   if (/社区医院|卫生|诊所|社康|社区医疗/.test(text)) return 'community_clinic';
   if (/食堂|养老服务|助餐/.test(text)) return 'elder_care';
 }
+// Only carry a previous destination into a short, unambiguous follow-up.
+function restTime(text: string): number | undefined {
+  const term = text.match(
+    /(?:歇(?:一歇|息)?|休息|停留)(?:了|个)?\s*(-?\d+(?:\.\d+)?|[零一二两三四五六七八九十百]+)\s*分/,
+  );
+  if (!term) return;
+  const value = term[1].replaceAll('两', '二');
+  if (/^-?\d/.test(value)) return Number(value);
+  const digits = '零一二三四五六七八九';
+  if (value.length === 1 && value !== '十') return digits.indexOf(value);
+  const tens = value.match(/^([一二三四五六七八九])?十([一二三四五六七八九])?$/);
+  return tens
+    ? 10 * (tens[1] ? digits.indexOf(tens[1]) : 1) + (tens[2] ? digits.indexOf(tens[2]) : 0)
+    : NaN;
+}
 export async function runCareAgent(o: AgentChatOptions): Promise<AgentChatResponse> {
-  const text = o.message.trim(),
+  const text = o.message.trim().normalize('NFKC'),
     traces: AgentToolTrace[] = [];
   const answer = (
     intent: AgentChatResponse['intent'],
@@ -57,10 +73,23 @@ export async function runCareAgent(o: AgentChatOptions): Promise<AgentChatRespon
       'general',
       '我只做出行评估，无法诊断或给出用药建议。请向医生或药师咨询。若有急症请立即拨打当地急救电话，中国大陆为 120。',
     );
-  const fallback = o.personaId ?? o.currentEvaluation?.persona.id ?? 'slow_cane';
+  const rest = restTime(text);
+  if (rest !== undefined && (!Number.isInteger(rest) || rest < 0 || rest > 90))
+    return answer('general', '请输入 0 到 90 分钟之间的整数休息时间。');
+  const follow =
+    o.previous &&
+    rest !== undefined &&
+    /^(?:如果|假如|那|再|换成|改成|要是|路上|路途中|中途|途中|这条路|轮椅|慢行|拄杖|助行|轻松步行|就医优先|[，, ])*(?:歇(?:一歇|息)?|休息|停留)(?:了|个)?\s*[\d零一二两三四五六七八九十]+\s*分(?:钟)?(?:呢|的话|还要多久|要多久|行吗|可以吗|能到吗|会超时吗|怎么样|够吗|[?？。，, ])*$/.test(
+      text,
+    )
+      ? o.previous
+      : undefined;
+  const activeContext = follow?.context ?? o.currentEvaluation;
+  const fallback = follow?.context.persona.id ?? o.personaId ?? activeContext?.persona.id ?? 'slow_cane';
   const personaId = detectPersona(text, fallback);
-  const speed = personaId === fallback ? o.speed : undefined;
-  const weights = personaId === fallback ? o.customWeights : undefined;
+  const speed =
+    personaId === fallback ? (follow?.context.persona.walkingSpeedMps ?? o.speed) : undefined;
+  const weights = personaId === fallback ? (follow?.context.weights ?? o.customWeights) : undefined;
   const persona = profile(personaId, speed);
   const start = Date.now();
   const trace = (name: string, output: string) =>
@@ -107,7 +136,6 @@ export async function runCareAgent(o: AgentChatOptions): Promise<AgentChatRespon
       const match = normalized.match(re);
       return match ? Number(match[1] ?? 1) : 0;
     };
-    const rest = Number(normalized.match(/休息\s*(\d+(?:\.\d+)?)\s*分/)?.[1] ?? 0);
     try {
       const result = estimateTrip(
         {
@@ -116,14 +144,14 @@ export async function runCareAgent(o: AgentChatOptions): Promise<AgentChatRespon
           tunnels: n(/(\d+)?(?:条|个)?(?:地下通道|地道)/),
           stairs: n(/(\d+)?(?:段|处)?台阶/),
           crossings: n(/(\d+)?(?:处|个)?(?:过街|红绿灯)/),
-          rest,
+          rest: rest ?? 0,
         },
         persona,
       );
       trace('手算路线', `单程约 ${result.total} 分钟`);
       return answer(
         'calculator',
-        `按你提供的 ${meters[1]} 米，${persona.name}每秒 ${persona.walkingSpeedMps} 米，单程约 ${result.total} 分钟，其中步行 ${result.walk} 分钟、障碍加时 ${result.extra} 分钟、休息 ${rest} 分钟。${result.verify ? '请先确认坡道或电梯，暂不计入可达。' : result.within ? '在 15 分钟估算范围内。' : '超过 15 分钟。'}请在“手算路线”中核对障碍数量和休息时间。`,
+        `按你提供的 ${meters[1]} 米，${persona.name}每秒 ${persona.walkingSpeedMps} 米，单程约 ${result.total} 分钟，其中步行 ${result.walk} 分钟、障碍加时 ${result.extra} 分钟、休息 ${rest ?? 0} 分钟。${result.verify ? '请先确认坡道或电梯，暂不计入可达。' : result.within ? '在 15 分钟估算范围内。' : '超过 15 分钟。'}请在“手算路线”中核对障碍数量和休息时间。`,
       );
     } catch {
       return answer(
@@ -140,9 +168,7 @@ export async function runCareAgent(o: AgentChatOptions): Promise<AgentChatRespon
   );
   const preset = (name: string) => matchPresetByAddress(name.trim());
   const demo = (p: NonNullable<ReturnType<typeof preset>>) => demoForPreset(p, persona, weights);
-  const active = o.currentEvaluation
-    ? reprofile(o.currentEvaluation, personaId, weights, speed)
-    : undefined;
+  const active = activeContext ? reprofile(activeContext, personaId, weights, speed) : undefined;
   if (compare) {
     if (
       !pair &&
@@ -203,12 +229,13 @@ export async function runCareAgent(o: AgentChatOptions): Promise<AgentChatRespon
   const r = sample ? demo(sample) : active;
   if (!r) return answer('general', '请先选一个地点，也可以直接输入“走 450 米，有 1 座天桥”。');
   const prefix = `${r.queryAddress} · ${persona.name}（${sourceText(r)}）\n`;
-  const restMatch = text.match(/(?:歇(?:一歇|息)?|休息|停留)\s*(\d+)\s*分/);
-  if (restMatch) {
-    const rest = Number(restMatch[1]);
-    if (rest > 90) return answer('general', '请按一次单程输入 0 到 90 分钟以内的休息时间。');
+  if (rest !== undefined) {
     const category = purpose(text);
-    const route = category ? r.walkingAudits.find((a) => a.category === category) : undefined;
+    const route = category
+      ? r.walkingAudits.find((a) => a.category === category)
+      : follow
+        ? r.walkingAudits.find((a) => a.targetId === follow.routeTarget)
+        : undefined;
     trace('休息时间试算', `单程加 ${rest} 分钟`);
     if (route) {
       const trial = withRest(r, route, rest);
@@ -216,7 +243,12 @@ export async function runCareAgent(o: AgentChatOptions): Promise<AgentChatRespon
         'route',
         prefix +
           `到${route.targetName}，休息 ${rest} 分钟后，单程约 ${trial.total} 分钟。${trial.verify ? '请先核实电梯或平层路线。' : trial.within ? '在 15 分钟内。' : '超过 15 分钟。'}`,
-        { context: r, routeTarget: route.targetId },
+        {
+          context: r,
+          routeTarget: route.targetId,
+          restMinutes: rest,
+          suggestedFollowUps: ['歇 3 分钟呢？', '哪些路要核实电梯？', '列出现场核查清单'],
+        },
       );
     }
     return answer('route', prefix + (category ? '没有取得这类路线。' : restSummary(r, rest)));
@@ -278,7 +310,13 @@ export async function runCareAgent(o: AgentChatOptions): Promise<AgentChatRespon
           (category
             ? '这次没有取得该类步行路线。'
             : '说明中没有发现明显高差提示。仍需实地确认台阶、坡度和电梯。')),
-      routes.length === 1 ? { context: r, routeTarget: routes[0].targetId } : {},
+      routes.length === 1
+        ? {
+            context: r,
+            routeTarget: routes[0].targetId,
+            suggestedFollowUps: ['路上歇 3 分钟呢？', '有哪些路需要核实电梯？', '给家人写一条天气提醒'],
+          }
+        : { context: r },
     );
   }
   if (!sample && !/评估|适合|住|养老|方便|生活圈|概括|总结/.test(text))

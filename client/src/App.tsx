@@ -119,13 +119,15 @@ function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; tog
   const [speed, setSpeed] = useState(SENIOR_PERSONAS.slow_cane.walkingSpeedMps);
   const [weights, setWeights] = useState<ScoreWeights>(SENIOR_PERSONAS.slow_cane.defaultWeights);
   const [selected, select] = useState(0);
+  const [restTrial, setRestTrial] = useState<{ target: string; minutes: number }>();
   const [query, type] = useState('');
   const [history, update] = useState<Record<string, VisitRecord>>({});
   const main = useRef<HTMLElement>(null);
   const r = reprofile(first, id, weights, speed);
   const other = second ? reprofile(second, id, weights, speed) : undefined;
   const index = Math.min(selected, r.walkingAudits.length - 1);
-  const record = history[visitKey(r)] ?? readVisit(r);
+  const recordFor = (place: EvaluationResult) => history[visitKey(place)] ?? readVisit(place);
+  const record = recordFor(r);
   const close = () => open(undefined);
   function go(p: Page) {
     close();
@@ -202,12 +204,18 @@ function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; tog
             item.walkingAudits.findIndex((route) => route.targetId === a.routeTarget),
           ),
         );
+        setRestTrial(
+          a.restMinutes === undefined ? undefined : { target: a.routeTarget, minutes: a.restMinutes },
+        );
         open('route');
       } else if (a.attachedGrid) open('grid');
       else if (a.intent === 'checklist') go('visit');
     }
   }
-  const openRoute = () => open('route');
+  const openRoute = () => {
+    setRestTrial(undefined);
+    open('route');
+  };
   const share = () => open('share');
   const edit = () => open('preferences');
   const lookup = () => {
@@ -249,6 +257,7 @@ function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; tog
         return (
           <RouteDetails
             {...routeProps}
+            restTrial={restTrial}
             visit={visit}
             log={() => {
               visit();
@@ -265,15 +274,7 @@ function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; tog
       case 'share':
         return <Share r={r} record={record} visit={visit} />;
       case 'chat':
-        return (
-          <Chat
-            r={r}
-            blockedRoutes={blocked(r, record)}
-            other={other}
-            weights={weights}
-            apply={applyAnswer}
-          />
-        );
+        return <Chat r={r} recordFor={recordFor} other={other} weights={weights} apply={applyAnswer} />;
       case 'grid':
         return <Grid r={r} />;
       case 'evidence':
@@ -415,7 +416,7 @@ function Workspace({ ready, large, toggle }: { ready: Ready; large: boolean; tog
         ) : page === 'compare' ? (
           <Compare
             blockedHere={blocked(r, record)}
-            blockedThere={other ? blocked(other, history[visitKey(other)] ?? readVisit(other)) : []}
+            blockedThere={other ? blocked(other, recordFor(other)) : []}
             first={r}
             second={other}
             pick={open}

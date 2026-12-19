@@ -1,19 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Bot, Phone, ChevronRight } from 'lucide-react';
 import { urgent, emergencyMessage } from '../../../shared/src/safety';
-import type { AgentChatResponse, EvaluationResult, ScoreWeights } from '../../../shared/src/types';
+import { blocked } from '../../../shared/src/fieldNotes';
+import type {
+  AgentChatResponse,
+  EvaluationResult,
+  ScoreWeights,
+  VisitRecord,
+} from '../../../shared/src/types';
 import { api, msg } from '../api';
 import { placeName, Source, Waiting } from './Common';
 
 type Turn = { message: string; answer?: AgentChatResponse; error?: string };
 export function Chat({
-  blockedRoutes,
+  recordFor,
   r,
   other,
   weights,
   apply,
 }: {
-  blockedRoutes: string[];
+  recordFor: (place: EvaluationResult) => VisitRecord;
   r: EvaluationResult;
   other?: EvaluationResult;
   weights: ScoreWeights;
@@ -59,15 +65,20 @@ export function Chat({
     set([...next, { message: q }]);
     busy(true);
     try {
-      const answer = await api.chat(q, r, other, weights);
-      if (
-        blockedRoutes.length &&
-        ['evaluate', 'route', 'compare'].includes(answer.intent) &&
-        (!answer.context || answer.context.requestId === r.requestId)
-      ) {
-        answer.reply =
-          `请留意，${placeName(r)}的${blockedRoutes.join('、')}路线曾记录为未走通。请先核实或改道。\n` +
-          answer.reply;
+      const answer = await api.chat(q, r, other, weights, latest);
+      if (['evaluate', 'route', 'compare'].includes(answer.intent)) {
+        const places = answer.selection
+          ? [answer.selection.left, answer.selection.right]
+          : [answer.context ?? answer.attachedEvaluation ?? r];
+        const warnings = places.flatMap((place, index) => {
+          const routes = blocked(place, recordFor(place));
+          if (!routes.length) return [];
+          const label = places.length > 1 ? (index ? 'B · ' : 'A · ') : '';
+          return [
+            `${label}${placeName(place)}的${routes.join('、')}路线曾记录为未走通。请先核实或改道。`,
+          ];
+        });
+        if (warnings.length) answer.reply = [...warnings, answer.reply].join('\n');
       }
       set([...next, { message: q, answer }]);
     } catch (e) {
