@@ -2,7 +2,7 @@
 
 **家人拄杖去社区门诊，路上歇三分钟，能在十五分钟内走到吗？**
 
-[打开体验站](https://silver.northpoleforce.top/)　·　[观看演示与下载材料](https://github.com/northpoleforce/silver-access-city/releases/tag/v2.0.0)　·　[作品方案](docs/V2作品方案文档.md)　·　[复现与验收](docs/ACCEPTANCE.md)
+[打开体验站](https://silver.northpoleforce.top/)　·　[移动端双模式交互原型](https://silver.northpoleforce.top/mobile-preview.html)　·　[作品方案](docs/V2作品方案文档.md)　·　[复现与验收](docs/ACCEPTANCE.md)
 
 ![银龄生活圈默认演示页，左侧为自绘社区路线，右侧列出五类目的地和按家人步速估算的单程时间](docs/images/home.png)
 
@@ -59,7 +59,8 @@ node dist/server/mcp-server/src/index.js
 - 实时检索经过 Cloudflare、腾讯云新加坡应用与高德。请勿填写私人门牌、联系方式或病历。网页助手、个人备注和步速试算不随查地点请求发送。
 - 时间是按指定步速、路线长度和规则加时得到的单程估算。家人仍须核实休息条件、过街、坡道和服务是否开放。普通医院车程不能预测救护车响应。中国大陆遇急症请立即拨打 120。
 - “演示样例”中的路线、天气及设施为预置数据，仅供试用。服务失败不会拿样例替代真实地点。报告与图片可能包含地名，请确认后再分享。
-- 本仓库按私有作品维护，未附带转授权。涉及第三方 API、地图及依赖的使用遵循各自条款。
+- 本仓库面向赛事评审公开展示，未附带商业转授权；涉及第三方 API、地图及开源依赖的使用遵循各自条款。
+- 附加页面 `/mobile-preview.html` 为面向手机竖屏设计的双模式（标准地图版 + 长辈极简版）交互原型，内置五城固定样例以演示交互演进；真实高德检索请始终使用主站 `/` 或本地配置 `AMAP_WEB_KEY` 后运行。
 
 ## 文档导航
 
